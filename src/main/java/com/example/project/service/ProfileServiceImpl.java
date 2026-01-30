@@ -6,7 +6,9 @@ import com.example.project.entity.Profile;
 import com.example.project.enums.Countries;
 import com.example.project.enums.Genders;
 import com.example.project.exceptions.UserNotFoundByIdException;
-import com.example.project.interfaces.ProfileService;
+import com.example.project.interfaces.ProfileAdditionalService;
+import com.example.project.interfaces.ProfileCrudService;
+import com.example.project.interfaces.ProfileStatsService;
 import com.example.project.mappers.ProfileMapper;
 import com.example.project.repository.ProfileRepository;
 import jakarta.transaction.Transactional;
@@ -24,7 +26,7 @@ import java.util.stream.Collectors;
 @Service
 @Builder
 @AllArgsConstructor
-public class ProfileServiceImpl implements ProfileService {
+public class ProfileServiceImpl implements ProfileCrudService, ProfileAdditionalService, ProfileStatsService {
 
     private final ProfileRepository profileRepository;
     private final ProfileMapper profileMapper;
