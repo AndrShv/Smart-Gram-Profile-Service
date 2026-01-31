@@ -1,0 +1,95 @@
+package com.example.project.rest;
+
+import com.example.project.dto.ProfileDTO;
+import com.example.project.entity.Profile;
+import com.example.project.enums.Genders;
+import com.example.project.mappers.ProfileMapper;
+import com.example.project.service.ProfileServiceImpl;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+import java.util.UUID;
+
+@Slf4j
+@RestController
+@RequestMapping("/api/profiles")
+@RequiredArgsConstructor
+public class ProfileRestController {
+
+    private final ProfileServiceImpl profileService;
+    private final ProfileMapper profileMapper;
+
+    @GetMapping("/all")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<List<ProfileDTO>> getAllProfiles() {
+        log.info("Получение всех профилей через REST контроллер");
+        return ResponseEntity.ok(profileService.getAllProfiles());
+    }
+
+    @GetMapping("/{id}")
+    public ResponseEntity<ProfileDTO> getProfileById(@PathVariable UUID id) {
+        log.info("Получение профиля с ID: {} через REST контроллер", id);
+        Profile profile = profileService.getProfileById(id);
+        return ResponseEntity.ok(profileMapper.toDto(profile));
+    }
+
+    @GetMapping("/user/{userId}")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<ProfileDTO> getProfileByUserId(@PathVariable UUID userId) {
+        log.info("Получение профиля с UserID: {} через REST контроллер", userId);
+        Profile profile = profileService.getProfileByUserId(userId);
+        return ResponseEntity.ok(profileMapper.toDto(profile));
+    }
+
+    @PostMapping
+    public ResponseEntity<ProfileDTO> createProfile(@RequestBody @Valid ProfileDTO profileDTO) {
+        log.info("Создание нового профиля через REST контроллер");
+        Profile profile = profileService.createProfile(profileDTO);
+        return ResponseEntity.status(HttpStatus.CREATED).body(profileMapper.toDto(profile));
+    }
+
+    @PutMapping("/{id}")
+    public ResponseEntity<ProfileDTO> updateProfile(
+            @PathVariable UUID id,
+            @RequestBody @Valid ProfileDTO profileDTO) {
+        log.info("Обновление профиля с ID: {} через REST контроллер", id);
+        Profile profile = profileMapper.toEntity(profileDTO);
+        Profile updatedProfile = profileService.updateProfile(id, profile);
+        return ResponseEntity.ok(profileMapper.toDto(updatedProfile));
+    }
+
+    @DeleteMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<Void> deleteProfile(@PathVariable UUID id) {
+        profileService.deleteProfile(id);
+        return ResponseEntity.noContent().build();
+    }
+
+    @GetMapping("/gender/{gender}")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<List<ProfileDTO>> getProfilesByGender(
+            @PathVariable Genders gender) {
+        log.info("Получение профилей по полу: {} через REST контрол", gender);
+        return ResponseEntity.ok(profileService.getProfilesByGender(gender));
+    }
+
+    @GetMapping("/search")
+    public ResponseEntity<List<ProfileDTO>> searchProfiles(
+            @RequestParam String query) {
+        log.info("Поиск профилей по запросу: {} через REST контроллер", query);
+        return ResponseEntity.ok(profileService.searchProfiles(query));
+    }
+
+    @GetMapping("/count")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<Long> countProfiles() {
+        log.info("Получение общего количества профилей через REST контроллер");
+        return ResponseEntity.ok(profileService.countProfiles());
+    }
+}
