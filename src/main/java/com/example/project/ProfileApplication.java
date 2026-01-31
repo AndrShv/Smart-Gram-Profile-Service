@@ -1,0 +1,15 @@
+package com.example.project;
+
+
+import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.cloud.openfeign.EnableFeignClients;
+
+@SpringBootApplication
+@EnableFeignClients(basePackages = "com.example.project.client")
+public class ProfileApplication {
+    public static void main(String[] args) {
+        org.springframework.boot.SpringApplication.run(ProfileApplication.class, args);
+        //docker exec -it profileservice-mysql mysql -u root -p
+
+    }
+}

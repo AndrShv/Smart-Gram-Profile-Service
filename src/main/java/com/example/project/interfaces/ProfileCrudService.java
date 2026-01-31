@@ -11,6 +11,6 @@ public interface ProfileCrudService {
     Profile updateProfile(UUID id, Profile profile);
     void deleteProfile(UUID id);
     Profile getProfileById(UUID id);
-    Profile getProfileByUserId(String userId);
+    Profile getProfileByUserId(UUID userId);
 }
 
