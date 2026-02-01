@@ -12,8 +12,7 @@ document.addEventListener('DOMContentLoaded', function() {
     const successAlert = document.getElementById('successAlert');
 
     // Получаем userId из localStorage или другого источника
-    const userData = JSON.parse(localStorage.getItem('user') || '{}');
-    const userId = userData.id;
+
 
     // Создание дополнительных комет
     createComets();
@@ -123,109 +122,9 @@ document.addEventListener('DOMContentLoaded', function() {
     });
 
     // === ОТПРАВКА ФОРМЫ ===
-    createProfileForm.addEventListener('submit', async function(e) {
-        e.preventDefault();
-
-        // Валидация обязательных полей
-        const isNameValid = validateField(nameField, document.getElementById('nameError'), 'Имя обязательно');
-        const isSurnameValid = validateField(surnameField, document.getElementById('surnameError'), 'Фамилия обязательна');
-        const isGenderValid = validateField(genderField, document.getElementById('genderError'), 'Выберите пол');
-
-        if (!isNameValid || !isSurnameValid || !isGenderValid) {
-            showError('Пожалуйста, заполните все обязательные поля');
-            return;
-        }
-
-        // Показать загрузку
-        loading.classList.add('show');
-        createProfileForm.style.display = 'none';
-
-        try {
-            // 1. Загружаем аватар, если он выбран
-            if (selectedAvatarFile && userId) {
-                uploadedAvatarUrl = await uploadAvatar(selectedAvatarFile, userId);
-            }
-
-            // 2. Создаём объект профиля
-            const profileData = {
-                userId: userId,
-                name: nameField.value.trim(),
-                surname: surnameField.value.trim(),
-                bioDescription: bioDescription.value.trim() || null,
-                location: document.getElementById('location').value || null,
-                birthDate: document.getElementById('birthDate').value || null,
-                relationStatus: document.getElementById('relationStatus').value || 'SINGLE',
-                avatarUrl: uploadedAvatarUrl || null,
-                gender: genderField.value,
-                followersIds: 0,
-                followingIds: 0,
-                postsIds: 0
-            };
-
-            console.log('Отправка данных профиля:', profileData);
-
-            // 3. Отправляем данные профиля на сервер
-            const response = await fetch('/api/profiles', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': 'Bearer ' + localStorage.getItem('token')
-                },
-                body: JSON.stringify(profileData)
-            });
-
-            if (!response.ok) {
-                const errorData = await response.json();
-                throw new Error(errorData.message || 'Ошибка создания профиля');
-            }
-
-            const createdProfile = await response.json();
-            console.log('Профиль создан:', createdProfile);
-
-            // Успех
-            showSuccess('✅ Профиль успешно создан! Перенаправление...');
-
-            // Очистка формы
-            createProfileForm.reset();
-            removeAvatarBtn.click();
-
-            // Перенаправление через 2 секунды
-            setTimeout(() => {
-                window.location.href = '/dashboard';
-            }, 2000);
-
-        } catch (error) {
-            console.error('Ошибка:', error);
-            showError(error.message || 'Произошла ошибка при создании профиля');
-            loading.classList.remove('show');
-            createProfileForm.style.display = 'block';
-        }
-    });
 
     // === ЗАГРУЗКА АВАТАРА НА СЕРВЕР (MinIO) ===
-    async function uploadAvatar(file, userId) {
-        const formData = new FormData();
-        formData.append('file', file);
 
-        // Создаём временный профиль для получения ID
-        // Или используем userId напрямую
-        const uploadUrl = `/api/profiles/${userId}/avatar`;
-
-        const response = await fetch(uploadUrl, {
-            method: 'POST',
-            headers: {
-                'Authorization': 'Bearer ' + localStorage.getItem('token')
-            },
-            body: formData
-        });
-
-        if (!response.ok) {
-            throw new Error('Ошибка загрузки аватара');
-        }
-
-        const data = await response.json();
-        return data.avatarUrl;
-    }
 
     // === ПОКАЗ ОШИБОК И УСПЕХА ===
     function showError(message) {
