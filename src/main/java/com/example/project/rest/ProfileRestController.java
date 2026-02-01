@@ -103,6 +103,10 @@ public class ProfileRestController {
             @PathVariable UUID id,
             @RequestParam("file") MultipartFile file) throws Exception {
 
+        if (file.isEmpty()) {
+            return ResponseEntity.badRequest().body("File is empty");
+        }
+
         Profile profile = profileService.getProfileById(id);
 
         String avatarUrl = minioService.uploadAvatar(file, profile.getUserId());

@@ -1,9 +1,13 @@
 package com.example.project.rest;
 
 
+import com.example.project.configs.SecurityConfig;
 import com.example.project.dto.ProfileDTO;
 import com.example.project.entity.Profile;
+import com.example.project.enums.Countries;
 import com.example.project.enums.Genders;
+import com.example.project.enums.RelationsStatus;
+import com.example.project.exceptions.UserNotFoundByIdException;
 import com.example.project.mappers.ProfileMapper;
 import com.example.project.service.MinioService;
 import com.example.project.service.ProfileServiceImpl;
@@ -13,10 +17,16 @@ import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.test.context.support.WithMockUser;
+import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.util.List;
@@ -51,6 +61,21 @@ class ProfileRestControllerTest {
 
     @MockBean
     private ProfileMapper profileMapper;
+
+
+    @TestConfiguration
+    @EnableMethodSecurity
+    static class TestSecurityConfig {
+        @Bean
+        public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
+            http
+                    .csrf(csrf -> csrf.disable())
+                    .authorizeHttpRequests(auth -> auth
+                            .anyRequest().permitAll()
+                    );
+            return http.build();
+        }
+    }
 
     // ---------- GET /api/profiles/all ----------
     @Test
@@ -101,10 +126,14 @@ class ProfileRestControllerTest {
     @Test
     @WithMockUser
     void createProfile_success() throws Exception {
+        // 1. Добавляем недостающие поля в DTO
         ProfileDTO dto = ProfileDTO.builder()
                 .name("John")
                 .surname("Doe")
                 .gender(Genders.MALE)
+                .relationStatus(RelationsStatus.SINGLE)
+                .bioDescription("Some bio description")
+                .location(String.valueOf(Countries.BELGIUM))
                 .build();
 
         Profile profile = Profile.builder()
@@ -125,7 +154,6 @@ class ProfileRestControllerTest {
                         .with(csrf()))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.name").value("John"));
-
     }
 
     // ---------- DELETE /api/profiles/{id} ----------
@@ -229,5 +257,134 @@ class ProfileRestControllerTest {
                                 .with(csrf()))
                 .andExpect(status().isBadRequest());
     }
+
+
+    @Test
+    @WithMockUser
+    void getProfileById_notFound() throws Exception {
+        UUID id = UUID.randomUUID();
+
+        when(profileService.getProfileById(id))
+                .thenThrow(new UserNotFoundByIdException("Profile not found"));
+
+        mockMvc.perform(get("/api/profiles/{id}", id))
+                .andExpect(status().isNotFound());
+    }
+
+
+    @Test
+    @WithMockUser(roles = "USER")
+    void deleteProfile_forbidden() throws Exception {
+        UUID id = UUID.randomUUID();
+
+        mockMvc.perform(delete("/api/profiles/{id}", id)
+                        .with(csrf()))
+                .andExpect(status().isForbidden());
+
+        Mockito.verify(profileService, Mockito.never())
+                .deleteProfile(any());
+    }
+
+
+    @Test
+    @WithMockUser
+    void createProfile_validationError() throws Exception {
+        ProfileDTO dto = ProfileDTO.builder()
+                .name("") // invalid
+                .surname("")
+                .build();
+
+        mockMvc.perform(post("/api/profiles")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(dto))
+                        .with(csrf()))
+                .andExpect(status().isBadRequest());
+    }
+
+
+
+    @Test
+    @WithMockUser(roles = "ADMIN")
+    void getProfilesByGender_emptyList() throws Exception {
+        when(profileService.getProfilesByGender(Genders.MALE))
+                .thenReturn(List.of());
+
+        mockMvc.perform(get("/api/profiles/gender/MALE"))
+                .andExpect(status().isOk())
+                .andExpect(content().json("[]"));
+    }
+
+
+    @Test
+    @WithMockUser
+    void searchProfiles_emptyResult() throws Exception {
+        when(profileService.searchProfiles("unknown"))
+                .thenReturn(List.of());
+
+        mockMvc.perform(get("/api/profiles/search")
+                        .param("query", "unknown"))
+                .andExpect(status().isOk())
+                .andExpect(content().json("[]"));
+    }
+
+
+
+    @Test
+    @WithMockUser(roles = "ADMIN")
+    void countProfiles_zero() throws Exception {
+        when(profileService.countProfiles()).thenReturn(0L);
+
+        mockMvc.perform(get("/api/profiles/count"))
+                .andExpect(status().isOk())
+                .andExpect(content().string("0"));
+    }
+
+
+
+    @Test
+    @WithMockUser
+    void uploadAvatar_profileNotFound() throws Exception {
+        UUID profileId = UUID.randomUUID();
+
+        MockMultipartFile file = new MockMultipartFile(
+                "file",
+                "avatar.png",
+                "image/png",
+                "img".getBytes()
+        );
+
+        when(profileService.getProfileById(profileId))
+                .thenThrow(new UserNotFoundByIdException("Profile not found"));
+
+        mockMvc.perform(multipart("/api/profiles/{id}/avatar", profileId)
+                        .file(file)
+                        .with(csrf()))
+                .andExpect(status().isNotFound());
+    }
+
+
+
+    @Test
+    @WithMockUser
+    void uploadAvatar_emptyFile_shouldReturn400() throws Exception {
+        UUID profileId = UUID.randomUUID();
+
+        Profile profile = new Profile();
+        profile.setId(profileId);
+        when(profileService.getProfileById(profileId)).thenReturn(profile);
+
+        MockMultipartFile emptyFile = new MockMultipartFile(
+                "file",
+                "",
+                "image/png",
+                new byte[0]
+        );
+
+        mockMvc.perform(multipart("/api/profiles/{id}/avatar", profileId)
+                        .file(emptyFile)
+                        .with(csrf()))
+                .andExpect(status().isBadRequest());
+    }
+
 
 }

@@ -83,5 +83,71 @@ class MinioServiceTest {
         assertTrue(url.endsWith("avatar.jpg"));
         verify(minioClient, times(1)).putObject(any(PutObjectArgs.class));
     }
+
+    // ---------- Тесты на ошибки инициализации ----------
+
+    @Test
+    void testInit_throwsException() throws Exception {
+        when(minioClient.bucketExists(any(BucketExistsArgs.class)))
+                .thenThrow(new RuntimeException("Connection failed"));
+
+        assertThrows(RuntimeException.class, () -> minioService.init());
+    }
+
+    // ---------- Тесты на загрузку аватара (Ошибки) ----------
+
+    @Test
+    void testUploadAvatar_minioThrowsException() throws Exception {
+        UUID userId = UUID.randomUUID();
+        MockMultipartFile file = new MockMultipartFile(
+                "file", "avatar.png", "image/png", "data".getBytes()
+        );
+        when(minioClient.putObject(any(PutObjectArgs.class)))
+                .thenThrow(new RuntimeException("Minio storage error"));
+
+        assertThrows(RuntimeException.class,
+                () -> minioService.uploadAvatar(file, userId));
+    }
+
+    @Test
+    void testUploadAvatar_nullContentType() {
+        UUID userId = UUID.randomUUID();
+        MockMultipartFile file = new MockMultipartFile(
+                "file", "avatar.png", null, "data".getBytes()
+        );
+        assertThrows(NullPointerException.class,
+                () -> minioService.uploadAvatar(file, userId));
+    }
+
+    @Test
+    void testUploadAvatar_emptyFilename() throws Exception {
+        UUID userId = UUID.randomUUID();
+        MockMultipartFile file = new MockMultipartFile(
+                "file", "", "image/png", "data".getBytes()
+        );
+
+        String url = minioService.uploadAvatar(file, userId);
+        assertTrue(url.contains("avatars/" + userId + "_"));
+        verify(minioClient).putObject(any(PutObjectArgs.class));
+    }
+
+    // ---------- Тесты на логику формирования пути ----------
+
+    @Test
+    void testUploadAvatar_verifyCorrectFilename() throws Exception {
+        UUID userId = UUID.randomUUID();
+        String originalName = "my_photo.jpg";
+        MockMultipartFile file = new MockMultipartFile(
+                "file", originalName, "image/jpeg", "content".getBytes()
+        );
+
+        minioService.uploadAvatar(file, userId);
+
+        ArgumentCaptor<PutObjectArgs> captor = ArgumentCaptor.forClass(PutObjectArgs.class);
+        verify(minioClient).putObject(captor.capture());
+
+        assertEquals("avatars/" + userId + "_" + originalName, captor.getValue().object());
+        assertEquals("test-bucket", captor.getValue().bucket());
+    }
 }
 

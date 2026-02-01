@@ -177,5 +177,110 @@ class ProfileServiceImplTest {
         assertThrows(UserNotFoundByIdException.class,
                 () -> profileService.deleteProfile(id));
     }
+
+    // ---------------- UPDATE PROFILE ----------------
+
+    @Test
+    void updateProfile_success() {
+        UUID id = UUID.randomUUID();
+        Profile existingProfile = Profile.builder()
+                .id(id)
+                .name("Old Name")
+                .build();
+
+        Profile newDetails = Profile.builder()
+                .name("New Name")
+                .surname("New Surname")
+                .location(Countries.FRANCE)
+                .gender(Genders.FEMALE)
+                .build();
+
+        when(profileRepository.findById(id)).thenReturn(Optional.of(existingProfile));
+        when(profileRepository.save(any(Profile.class))).thenAnswer(i -> i.getArguments()[0]);
+
+        Profile result = profileService.updateProfile(id, newDetails);
+
+        assertEquals("New Name", result.getName());
+        assertEquals("New Surname", result.getSurname());
+        assertEquals(Countries.FRANCE, result.getLocation());
+        verify(profileRepository).save(existingProfile);
+    }
+
+    @Test
+    void updateProfile_notFound() {
+        UUID id = UUID.randomUUID();
+        when(profileRepository.findById(id)).thenReturn(Optional.empty());
+
+        assertThrows(UserNotFoundByIdException.class,
+                () -> profileService.updateProfile(id, Profile.builder().build()));
+    }
+
+    // ---------------- GET BY USER ID ----------------
+
+    @Test
+    void getProfileByUserId_success() {
+        UUID userId = UUID.randomUUID();
+        Profile profile = Profile.builder().userId(userId).build();
+
+        when(profileRepository.findByUserId(userId)).thenReturn(Optional.of(profile));
+
+        Profile result = profileService.getProfileByUserId(userId);
+
+        assertNotNull(result);
+        assertEquals(userId, result.getUserId());
+    }
+
+    @Test
+    void getProfileByUserId_notFound() {
+        UUID userId = UUID.randomUUID();
+        when(profileRepository.findByUserId(userId)).thenReturn(Optional.empty());
+
+        assertThrows(UserNotFoundByIdException.class, () -> profileService.getProfileByUserId(userId));
+    }
+
+    // ---------------- STATS & FILTERING ----------------
+
+    @Test
+    void getProfilesByGender_success() {
+        Profile male = Profile.builder().gender(Genders.MALE).build();
+        Profile female = Profile.builder().gender(Genders.FEMALE).build();
+
+        when(profileRepository.findAll()).thenReturn(List.of(male, female));
+        when(profileMapper.toDto(any(Profile.class))).thenReturn(new ProfileDTO());
+
+        List<ProfileDTO> result = profileService.getProfilesByGender(Genders.MALE);
+
+        assertEquals(1, result.size());
+        verify(profileMapper, times(1)).toDto(male);
+        verify(profileMapper, never()).toDto(female);
+    }
+
+    @Test
+    void searchProfiles_shouldFindByNameSurnameAndBio() {
+        Profile p1 = Profile.builder().name("John").surname("Doe").build();
+        Profile p2 = Profile.builder().name("Jane").surname("Smith").bioDescription("I love Java").build();
+        Profile p3 = Profile.builder().name("Bob").surname("Marley").build();
+
+        when(profileRepository.findAll()).thenReturn(List.of(p1, p2, p3));
+        when(profileMapper.toDto(any(Profile.class))).thenReturn(new ProfileDTO());
+        List<ProfileDTO> resultBySurname = profileService.searchProfiles("smi");
+        assertEquals(1, resultBySurname.size());
+
+        List<ProfileDTO> resultByBio = profileService.searchProfiles("JAVA");
+        assertEquals(1, resultByBio.size());
+
+        List<ProfileDTO> resultByName = profileService.searchProfiles("John");
+        assertEquals(1, resultByName.size());
+    }
+
+    @Test
+    void countProfiles_success() {
+        when(profileRepository.count()).thenReturn(10L);
+
+        long result = profileService.countProfiles();
+
+        assertEquals(10L, result);
+        verify(profileRepository).count();
+    }
 }
 
