@@ -19,7 +19,6 @@ public class ProfileDTO {
 
     private String id;
 
-    @NotNull(message = "First name cannot be null")
     private String userId;
 
     @NotBlank(message = "Name cannot be blank")
@@ -34,7 +33,7 @@ public class ProfileDTO {
     private RelationsStatus relationStatus;
     private String avatarUrl;
 
-    @NotBlank(message = "Gender cannot be blank")
+    @NotNull(message = "Gender cannot be null")
     private Genders gender;
 
     private int followersIds;
