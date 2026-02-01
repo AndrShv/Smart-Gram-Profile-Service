@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Создание профиля - SmartGram</title>
+  <link rel="stylesheet" th:href="@{/css/create-profile.css}">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+</head>
+<body>
+<!-- Космический фон -->
+<div class="space-background">
+  <div class="stars"></div>
+  <div class="stars2"></div>
+  <div class="stars3"></div>
+  <div class="comets"></div>
+
+  <!-- Планеты -->
+  <div class="planet planet-1"></div>
+  <div class="planet planet-2"></div>
+  <div class="planet planet-3"></div>
+  <div class="planet planet-4"></div>
+
+  <!-- Кольца планет -->
+  <div class="planet-ring ring-1"></div>
+  <div class="planet-ring ring-2"></div>
+</div>
+
+<div class="container">
+  <div class="header">
+    <!-- Космический логотип профиля -->
+    <div class="profile-icon-container">
+      <div class="profile-glow"></div>
+      <div class="profile-icon">
+        <i class="fas fa-user-astronaut"></i>
+      </div>
+      <div class="stars-circle">
+        <i class="fas fa-star star-1"></i>
+        <i class="fas fa-star star-2"></i>
+        <i class="fas fa-star star-3"></i>
+        <i class="fas fa-star star-4"></i>
+      </div>
+    </div>
+    <div class="title">Создание профиля</div>
+    <div class="subtitle">Заполните информацию о себе</div>
+  </div>
+
+  <div class="form-container">
+    <div class="alert alert-error" id="errorAlert"></div>
+    <div class="alert alert-success" id="successAlert"></div>
+
+    <!-- Форма создания профиля -->
+    <form id="createProfileForm" enctype="multipart/form-data">
+      <!-- Загрузка аватара -->
+      <div class="avatar-upload-section">
+        <div class="avatar-preview" id="avatarPreview">
+          <i class="fas fa-user-circle default-avatar"></i>
+          <img id="avatarImage" style="display: none;" alt="Avatar">
+        </div>
+        <div class="avatar-upload-controls">
+          <label for="avatarFile" class="btn-upload">
+            <i class="fas fa-cloud-upload-alt"></i>
+            Загрузить фото
+          </label>
+          <input type="file" id="avatarFile" accept="image/png, image/jpeg" style="display: none;">
+          <button type="button" id="removeAvatar" class="btn-remove" style="display: none;">
+            <i class="fas fa-trash"></i>
+          </button>
+        </div>
+        <div class="avatar-hint">PNG или JPG, макс. 5MB</div>
+      </div>
+
+      <!-- Основная информация -->
+      <div class="form-section">
+        <h3 class="section-title">
+          <i class="fas fa-id-card"></i> Основная информация
+        </h3>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="name">
+              <i class="fas fa-user"></i> Имя *
+            </label>
+            <div class="input-wrapper">
+              <input type="text" id="name" name="name" placeholder="Ваше имя" required>
+              <div class="input-glow"></div>
+            </div>
+            <div class="error-message" id="nameError">Имя обязательно</div>
+          </div>
+
+          <div class="form-group">
+            <label for="surname">
+              <i class="fas fa-user"></i> Фамилия *
+            </label>
+            <div class="input-wrapper">
+              <input type="text" id="surname" name="surname" placeholder="Ваша фамилия" required>
+              <div class="input-glow"></div>
+            </div>
+            <div class="error-message" id="surnameError">Фамилия обязательна</div>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="bioDescription">
+            <i class="fas fa-align-left"></i> О себе
+          </label>
+          <div class="input-wrapper">
+                            <textarea id="bioDescription" name="bioDescription"
+                                      placeholder="Расскажите немного о себе..."
+                                      maxlength="500" rows="4"></textarea>
+            <div class="input-glow"></div>
+          </div>
+          <div class="char-counter">
+            <span id="bioCounter">0</span> / 500
+          </div>
+        </div>
+      </div>
+
+      <!-- Личные данные -->
+      <div class="form-section">
+        <h3 class="section-title">
+          <i class="fas fa-heart"></i> Личные данные
+        </h3>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="gender">
+              <i class="fas fa-venus-mars"></i> Пол *
+            </label>
+            <div class="input-wrapper">
+              <select id="gender" name="gender" required>
+                <option value="">Выберите пол</option>
+                <option value="MALE">Мужской</option>
+                <option value="FEMALE">Женский</option>
+                <option value="OTHER">Другое</option>
+              </select>
+              <div class="input-glow"></div>
+            </div>
+            <div class="error-message" id="genderError">Выберите пол</div>
+          </div>
+
+          <div class="form-group">
+            <label for="birthDate">
+              <i class="fas fa-birthday-cake"></i> Дата рождения
+            </label>
+            <div class="input-wrapper">
+              <input type="date" id="birthDate" name="birthDate">
+              <div class="input-glow"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="relationStatus">
+              <i class="fas fa-heart"></i> Семейное положение *
+            </label>
+            <div class="input-wrapper">
+              <select id="relationStatus" name="relationStatus" required>
+                <option value="">Выберите статус</option>
+                <option value="SINGLE">Не женат/Не замужем</option>
+                <option value="IN_A_RELATIONSHIP">В отношениях</option>
+                <option value="ENGAGED">Помолвлен(а)</option>
+                <option value="MARRIED">Женат/Замужем</option>
+                <option value="IT_IS_COMPLICATED">Все сложно</option>
+              </select>
+              <div class="input-glow"></div>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="location">
+              <i class="fas fa-map-marker-alt"></i> Местоположение
+            </label>
+            <div class="input-wrapper">
+              <select id="location" name="location">
+                <option value="">Выберите страну</option>
+                <option value="USA">США</option>
+                <option value="CANADA">Канада</option>
+                <option value="UK">Великобритания</option>
+                <option value="GERMANY">Германия</option>
+                <option value="FRANCE">Франция</option>
+                <option value="ITALY">Италия</option>
+                <option value="SPAIN">Испания</option>
+                <option value="AUSTRALIA">Австралия</option>
+                <option value="JAPAN">Япония</option>
+                <option value="CHINA">Китай</option>
+                <option value="INDIA">Индия</option>
+                <option value="BRAZIL">Бразилия</option>
+                <option value="MEXICO">Мексика</option>
+                <option value="RUSSIA">Россия</option>
+                <option value="SOUTH_KOREA">Южная Корея</option>
+                <option value="THAILAND">Таиланд</option>
+                <option value="VIETNAM">Вьетнам</option>
+                <option value="INDONESIA">Индонезия</option>
+                <option value="PHILIPPINES">Филиппины</option>
+                <option value="MALAYSIA">Малайзия</option>
+                <option value="SINGAPORE">Сингапур</option>
+              </select>
+              <div class="input-glow"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary">
+                        <span class="btn-text">
+                            <i class="fas fa-rocket"></i> Создать профиль
+                        </span>
+          <span class="btn-glow"></span>
+        </button>
+        <a th:href="@{/dashboard}" class="btn btn-secondary">
+          <i class="fas fa-times"></i> Отмена
+        </a>
+      </div>
+    </form>
+
+    <div class="loading" id="loading">
+      <div class="spinner-orbit">
+        <div class="spinner-planet"></div>
+      </div>
+      <p class="loading-text">Создание профиля...</p>
+    </div>
+  </div>
+</div>
+
+<!-- JS -->
+<script th:src="@{/js/create-profile.js}"></script>
+
+</body>
+</html>

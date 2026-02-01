@@ -34,12 +34,13 @@ public class SecurityConfig {
                                 "/api/password/reset/**",
                                 "/auth/**",
                                 "/oauth2/**",
-                                "/css/**",
+                                "/static.css/**",
                                 "/static/**",
                                 "/images/**",
                                 "/js/**"
                         ).permitAll()
                         .requestMatchers("/api/profiles/all").hasRole("ADMIN")
+                        .requestMatchers("/profiles/create", "/profiles/success").authenticated()
                         .requestMatchers("/api/profiles/user/**").hasRole("ADMIN")
                         .requestMatchers("/api/profiles/gender/**").hasRole("ADMIN")
                         .requestMatchers("/api/profiles/{id}").hasRole("ADMIN")

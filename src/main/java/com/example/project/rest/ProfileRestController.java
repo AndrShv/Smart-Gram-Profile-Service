@@ -4,6 +4,7 @@ import com.example.project.dto.ProfileDTO;
 import com.example.project.entity.Profile;
 import com.example.project.enums.Genders;
 import com.example.project.mappers.ProfileMapper;
+import com.example.project.service.MinioService;
 import com.example.project.service.ProfileServiceImpl;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -12,8 +13,10 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 @Slf4j
@@ -22,6 +25,7 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class ProfileRestController {
 
+    private final MinioService minioService;
     private final ProfileServiceImpl profileService;
     private final ProfileMapper profileMapper;
 
@@ -92,4 +96,21 @@ public class ProfileRestController {
         log.info("Получение общего количества профилей через REST контроллер");
         return ResponseEntity.ok(profileService.countProfiles());
     }
+
+
+    @PostMapping("/{id}/avatar")
+    public ResponseEntity<?> uploadAvatar(
+            @PathVariable UUID id,
+            @RequestParam("file") MultipartFile file) throws Exception {
+
+        Profile profile = profileService.getProfileById(id);
+
+        String avatarUrl = minioService.uploadAvatar(file, profile.getUserId());
+
+        profile.setAvatarUrl(avatarUrl);
+        profileService.updateProfile(id, profile);
+
+        return ResponseEntity.ok(Map.of("avatarUrl", avatarUrl));
+    }
+
 }

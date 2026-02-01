@@ -5,6 +5,7 @@ import com.example.project.dto.ProfileDTO;
 import com.example.project.entity.Profile;
 import com.example.project.enums.Genders;
 import com.example.project.mappers.ProfileMapper;
+import com.example.project.service.MinioService;
 import com.example.project.service.ProfileServiceImpl;
 import com.example.project.utils.JwtUtil;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -14,6 +15,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -21,12 +23,14 @@ import java.util.List;
 import java.util.UUID;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @WebMvcTest(ProfileRestController.class)
-
+@WithMockUser(username = "john", roles = "ADMIN")
 class ProfileRestControllerTest {
 
     @Autowired
@@ -37,6 +41,10 @@ class ProfileRestControllerTest {
 
     @Autowired
     private ObjectMapper objectMapper;
+
+
+    @MockBean
+    private MinioService minioService;
 
     @MockBean
     private ProfileServiceImpl profileService;
@@ -54,7 +62,7 @@ class ProfileRestControllerTest {
                 .gender(Genders.MALE)
                 .build();
 
-        Mockito.when(profileService.getAllProfiles())
+        when(profileService.getAllProfiles())
                 .thenReturn(List.of(dto));
 
         mockMvc.perform(get("/api/profiles/all"))
@@ -81,8 +89,8 @@ class ProfileRestControllerTest {
                 .gender(Genders.MALE)
                 .build();
 
-        Mockito.when(profileService.getProfileById(id)).thenReturn(profile);
-        Mockito.when(profileMapper.toDto(profile)).thenReturn(dto);
+        when(profileService.getProfileById(id)).thenReturn(profile);
+        when(profileMapper.toDto(profile)).thenReturn(dto);
 
         mockMvc.perform(get("/api/profiles/{id}", id))
                 .andExpect(status().isOk())
@@ -106,9 +114,9 @@ class ProfileRestControllerTest {
                 .gender(Genders.MALE)
                 .build();
 
-        Mockito.when(profileService.createProfile(any(ProfileDTO.class)))
+        when(profileService.createProfile(any(ProfileDTO.class)))
                 .thenReturn(profile);
-        Mockito.when(profileMapper.toDto(profile))
+        when(profileMapper.toDto(profile))
                 .thenReturn(dto);
 
         mockMvc.perform(post("/api/profiles")
@@ -130,7 +138,7 @@ class ProfileRestControllerTest {
                         .with(csrf()))
                 .andExpect(status().isNoContent());
 
-        Mockito.verify(profileService).deleteProfile(id);
+        verify(profileService).deleteProfile(id);
     }
 
 
@@ -144,7 +152,7 @@ class ProfileRestControllerTest {
                 .gender(Genders.FEMALE)
                 .build();
 
-        Mockito.when(profileService.getProfilesByGender(Genders.FEMALE))
+        when(profileService.getProfilesByGender(Genders.FEMALE))
                 .thenReturn(List.of(dto));
 
         mockMvc.perform(get("/api/profiles/gender/FEMALE"))
@@ -161,7 +169,7 @@ class ProfileRestControllerTest {
                 .surname("Doe")
                 .build();
 
-        Mockito.when(profileService.searchProfiles("john"))
+        when(profileService.searchProfiles("john"))
                 .thenReturn(List.of(dto));
 
         mockMvc.perform(get("/api/profiles/search")
@@ -174,10 +182,52 @@ class ProfileRestControllerTest {
     @Test
     @WithMockUser(roles = "ADMIN")
     void countProfiles_success() throws Exception {
-        Mockito.when(profileService.countProfiles()).thenReturn(10L);
+        when(profileService.countProfiles()).thenReturn(10L);
 
         mockMvc.perform(get("/api/profiles/count"))
                 .andExpect(status().isOk())
                 .andExpect(content().string("10"));
     }
+
+
+    @Test
+    void uploadAvatar_success() throws Exception {
+        UUID profileId = UUID.randomUUID();
+        String userId = "76d87ded-3e92-490b-a750-8d07e3b6be6d";
+        String avatarUrl = "http://minio/avatar.png";
+
+        Profile profile = new Profile();
+        profile.setId(profileId);
+        profile.setUserId(UUID.fromString(userId));
+
+        MockMultipartFile file = new MockMultipartFile(
+                "file",
+                "avatar.png",
+                "image/png",
+                "test image content".getBytes()
+        );
+
+        when(profileService.getProfileById(profileId)).thenReturn(profile);
+        when(minioService.uploadAvatar(file, UUID.fromString(userId))).thenReturn(avatarUrl);
+
+        mockMvc.perform(multipart("/api/profiles/{id}/avatar", profileId)
+                                .file(file)
+                .with(csrf()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.avatarUrl").value(avatarUrl));
+
+        verify(profileService).getProfileById(profileId);
+        verify(minioService).uploadAvatar(file, UUID.fromString(userId));
+        verify(profileService).updateProfile(profileId, profile);
+    }
+
+    @Test
+    void uploadAvatar_withoutFile_shouldReturn400() throws Exception {
+        UUID profileId = UUID.randomUUID();
+
+        mockMvc.perform(multipart("/api/profiles/{id}/avatar", profileId)
+                                .with(csrf()))
+                .andExpect(status().isBadRequest());
+    }
+
 }
