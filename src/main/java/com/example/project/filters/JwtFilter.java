@@ -120,9 +120,11 @@ public class JwtFilter extends OncePerRequestFilter {
                         path.startsWith("/static.css/") ||
                         path.startsWith("/static/") ||
                         path.startsWith("/images/") ||
+                        path.startsWith("/actuator/") ||
                         path.startsWith("/js/");
 
         log.debug("Path: {}, shouldNotFilter: {}", path, shouldSkip);
         return shouldSkip;
     }
+
 }

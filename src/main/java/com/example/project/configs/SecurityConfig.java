@@ -46,6 +46,8 @@ public class SecurityConfig {
                         .requestMatchers("/api/profiles/gender/**").hasRole("ADMIN")
                         .requestMatchers("/api/profiles/{id}").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.DELETE, "/api/profiles/**").hasRole("ADMIN")
+                        .requestMatchers("/actuator/**").permitAll()
+                        .requestMatchers("/api/auth/**").permitAll()
                         .anyRequest().authenticated()
                 );
 

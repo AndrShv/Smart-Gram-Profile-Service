@@ -14,14 +14,14 @@ spec:
     spec:
       containers:
         - name: profile-service
-          image: profile-service:latest
-          imagePullPolicy: IfNotPresent
+          image: profile-service:v1
+          imagePullPolicy: Never
           ports:
             - containerPort: 8082
           env:
             # Database
             - name: SPRING_DATASOURCE_URL
-              value: jdbc:mysql://mysql:3306/profileservice?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+              value: jdbc:mysql://mysql-profile:3306/profileservice?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
             - name: SPRING_DATASOURCE_USERNAME
               value: root
             - name: SPRING_DATASOURCE_PASSWORD
