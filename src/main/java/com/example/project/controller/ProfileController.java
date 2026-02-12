@@ -55,7 +55,7 @@ public class ProfileController {
                 profileService.updateProfile(profile.getId(), profile);
             }
 
-            return "redirect:/profiles/success";
+            return "redirect:http://localhost:8083/home";
 
         } catch (Exception e) {
             log.error("Ошибка при создании профиля", e);
@@ -65,6 +65,7 @@ public class ProfileController {
             return "create-profile";
         }
     }
+
 
     @GetMapping("/success")
     public String showSuccessPage() {

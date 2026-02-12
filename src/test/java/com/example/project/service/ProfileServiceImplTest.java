@@ -7,6 +7,7 @@ import com.example.project.entity.Profile;
 import com.example.project.enums.Countries;
 import com.example.project.enums.Genders;
 import com.example.project.enums.RelationsStatus;
+import com.example.project.exceptions.ProfileAlreadyExistedException;
 import com.example.project.exceptions.UserNotFoundByIdException;
 import com.example.project.mappers.ProfileMapper;
 import com.example.project.repository.ProfileRepository;
@@ -97,8 +98,12 @@ class ProfileServiceImplTest {
                 .thenReturn(true);
 
         ProfileDTO dto = new ProfileDTO();
+        dto.setLocation(String.valueOf(Countries.BELGIUM));
+        dto.setName("Test");
+        dto.setSurname("User");
+        dto.setGender(Genders.MALE);
 
-        assertThrows(IllegalStateException.class,
+        assertThrows(ProfileAlreadyExistedException.class,
                 () -> profileService.createProfile(dto));
 
         verify(profileRepository, never()).save(any());
