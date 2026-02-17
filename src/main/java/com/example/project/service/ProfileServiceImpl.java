@@ -1,12 +1,17 @@
 package com.example.project.service;
 
 
+import com.example.project.client.AuthClient;
 import com.example.project.dto.ProfileDTO;
+import com.example.project.dto.UserResponseDTO;
 import com.example.project.entity.Profile;
 import com.example.project.enums.Countries;
 import com.example.project.enums.Genders;
+import com.example.project.exceptions.ProfileAlreadyExistedException;
 import com.example.project.exceptions.UserNotFoundByIdException;
-import com.example.project.interfaces.ProfileService;
+import com.example.project.interfaces.ProfileAdditionalService;
+import com.example.project.interfaces.ProfileCrudService;
+import com.example.project.interfaces.ProfileStatsService;
 import com.example.project.mappers.ProfileMapper;
 import com.example.project.repository.ProfileRepository;
 import jakarta.transaction.Transactional;
@@ -24,10 +29,11 @@ import java.util.stream.Collectors;
 @Service
 @Builder
 @AllArgsConstructor
-public class ProfileServiceImpl implements ProfileService {
+public class ProfileServiceImpl implements ProfileCrudService, ProfileAdditionalService, ProfileStatsService {
 
     private final ProfileRepository profileRepository;
     private final ProfileMapper profileMapper;
+    private final AuthClient authClient;
 
 
     @Override
@@ -57,34 +63,38 @@ public class ProfileServiceImpl implements ProfileService {
     @Override
     @Transactional
     public Profile createProfile(ProfileDTO profileDTO) {
-        log.info("Создание нового профиля попользователю с ID: {}", profileDTO.getUserId());
-        if (profileDTO.getUserId() == null || profileDTO.getUserId().isBlank()) {
-            throw new IllegalArgumentException("UserId не может быть пустым");
+        log.info("Создание профиля для пользователя");
+
+        UserResponseDTO currentUser = authClient.getCurrentUser();
+        UUID userId = UUID.fromString(currentUser.getId());
+
+
+        if (profileRepository.existsByUserId(userId)) {
+            throw new ProfileAlreadyExistedException("Профиль уже существует для пользователя " + userId);
         }
 
-        if (profileRepository.existsByUserId(profileDTO.getUserId())) {
-            throw new IllegalStateException("Профиль уже существует для пользователя с ID: " + profileDTO.getUserId());
-        }
+        return profileRepository.findByUserId(userId).orElseGet(() -> {
+            Profile profile = Profile.builder()
+                    .userId(userId)
+                    .name(profileDTO.getName())
+                    .surname(profileDTO.getSurname())
+                    .bioDescription(profileDTO.getBioDescription())
+                    .location(Countries.valueOf(profileDTO.getLocation()))
+                    .birthDate(LocalDate.parse(profileDTO.getBirthDate()))
+                    .relationStatus(profileDTO.getRelationStatus())
+                    .avatarUrl(profileDTO.getAvatarUrl())
+                    .gender(profileDTO.getGender())
+                    .followersId(profileDTO.getFollowersIds())
+                    .followingsId(profileDTO.getFollowingIds())
+                    .postsId(profileDTO.getPostsIds())
+                    .build();
 
-        Profile profile = Profile.builder()
-                .userId(UUID.fromString(profileDTO.getUserId()))
-                .name(profileDTO.getName())
-                .surname(profileDTO.getSurname())
-                .bioDescription(profileDTO.getBioDescription())
-                .location(Countries.valueOf(profileDTO.getLocation()))
-                .birthDate(LocalDate.parse(profileDTO.getBirthDate()))
-                .relationStatus(profileDTO.getRelationStatus())
-                .avatarUrl(profileDTO.getAvatarUrl())
-                .gender(profileDTO.getGender())
-                .followersId(profileDTO.getFollowersIds())
-                .followingsId(profileDTO.getFollowingIds())
-                .postsId(profileDTO.getPostsIds())
-                .build();
-        Profile savedProfile = profileRepository.save(profile);
-
-        log.info("✅ Профиль с ID: {} успешно создан", savedProfile.getId());
-        return savedProfile;
+            Profile savedProfile = profileRepository.save(profile);
+            log.info("✅ Профиль с ID: {} успешно создан", savedProfile.getId());
+            return savedProfile;
+        });
     }
+
 
     @Override
     public Profile updateProfile(UUID id, Profile profile) {
@@ -127,7 +137,7 @@ public class ProfileServiceImpl implements ProfileService {
     }
 
     @Override
-    public Profile getProfileByUserId(String userId) {
+    public Profile getProfileByUserId(UUID userId) {
         log.info("Получение профиля по userId: {}", userId);
         return profileRepository.findByUserId(userId)
                 .orElseThrow(() -> {
