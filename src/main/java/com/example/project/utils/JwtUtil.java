@@ -73,5 +73,8 @@ public class JwtUtil {
                 .parseClaimsJws(token)
                 .getBody();
     }
+    public Claims extractAllClaims(String token) {
+        return getClaims(token);
+    }
 }
 
