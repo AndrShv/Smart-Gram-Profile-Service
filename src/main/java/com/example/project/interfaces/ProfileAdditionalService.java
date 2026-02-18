@@ -10,4 +10,5 @@ public interface ProfileAdditionalService {
     List<ProfileDTO> getAllProfiles();
     List<ProfileDTO> getProfilesByGender(Genders gender);
     List<ProfileDTO> searchProfiles(String query);
+
 }
