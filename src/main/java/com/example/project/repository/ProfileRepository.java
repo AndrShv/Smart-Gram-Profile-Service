@@ -9,6 +9,6 @@ import java.util.UUID;
 
 @Repository
 public interface ProfileRepository extends JpaRepository<Profile, UUID> {
-    boolean existsByUserId(String userId);
-    Optional<Profile> findByUserId(String userId);
+    boolean existsByUserId(UUID userId);
+    Optional<Profile> findByUserId(UUID userId);
 }
