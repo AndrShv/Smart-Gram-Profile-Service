@@ -387,4 +387,94 @@ class ProfileRestControllerTest {
     }
 
 
+    @Test
+    @WithMockUser
+    void getAvatar_png_success() throws Exception {
+        UUID id = UUID.randomUUID();
+
+        Profile profile = new Profile();
+        profile.setId(id);
+        profile.setAvatarUrl("http://minio/bucket/avatar.png");
+
+        byte[] image = "png-image".getBytes();
+
+        when(profileService.getProfileById(id)).thenReturn(profile);
+        when(minioService.getAvatar(profile.getAvatarUrl())).thenReturn(image);
+
+        mockMvc.perform(get("/api/profiles/{id}/avatar", id))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Content-Type", "image/png"))
+                .andExpect(content().bytes(image));
+    }
+
+
+    @Test
+    @WithMockUser
+    void getAvatar_jpg_success() throws Exception {
+        UUID id = UUID.randomUUID();
+
+        Profile profile = new Profile();
+        profile.setId(id);
+        profile.setAvatarUrl("http://minio/bucket/avatar.jpg");
+
+        byte[] image = "jpg-image".getBytes();
+
+        when(profileService.getProfileById(id)).thenReturn(profile);
+        when(minioService.getAvatar(profile.getAvatarUrl())).thenReturn(image);
+
+        mockMvc.perform(get("/api/profiles/{id}/avatar", id))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Content-Type", "image/jpeg"))
+                .andExpect(content().bytes(image));
+    }
+
+
+    @Test
+    @WithMockUser
+    void getAvatar_nullUrl_shouldReturn404() throws Exception {
+        UUID id = UUID.randomUUID();
+
+        Profile profile = new Profile();
+        profile.setId(id);
+        profile.setAvatarUrl(null);
+
+        when(profileService.getProfileById(id)).thenReturn(profile);
+
+        mockMvc.perform(get("/api/profiles/{id}/avatar", id))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    @WithMockUser
+    void getAvatar_blankUrl_shouldReturn404() throws Exception {
+        UUID id = UUID.randomUUID();
+
+        Profile profile = new Profile();
+        profile.setId(id);
+        profile.setAvatarUrl("   ");
+
+        when(profileService.getProfileById(id)).thenReturn(profile);
+
+        mockMvc.perform(get("/api/profiles/{id}/avatar", id))
+                .andExpect(status().isNotFound());
+    }
+
+
+    @Test
+    @WithMockUser
+    void getAvatar_minioThrows_shouldReturn404() throws Exception {
+        UUID id = UUID.randomUUID();
+
+        Profile profile = new Profile();
+        profile.setId(id);
+        profile.setAvatarUrl("http://minio/bucket/avatar.png");
+
+        when(profileService.getProfileById(id)).thenReturn(profile);
+        when(minioService.getAvatar(any())).thenThrow(new RuntimeException("Minio error"));
+
+        mockMvc.perform(get("/api/profiles/{id}/avatar", id))
+                .andExpect(status().isNotFound());
+    }
+
+
 }

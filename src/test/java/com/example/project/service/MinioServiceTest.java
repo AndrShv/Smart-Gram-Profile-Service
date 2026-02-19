@@ -1,10 +1,7 @@
 package com.example.project.service;
 
 
-import io.minio.BucketExistsArgs;
-import io.minio.MakeBucketArgs;
-import io.minio.MinioClient;
-import io.minio.PutObjectArgs;
+import io.minio.*;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.*;
@@ -149,5 +146,84 @@ class MinioServiceTest {
         assertEquals("avatars/" + userId + "_" + originalName, captor.getValue().object());
         assertEquals("test-bucket", captor.getValue().bucket());
     }
+
+    @Test
+    void getAvatar_success() throws Exception {
+        String url = "http://localhost/test-bucket/avatars/file.png";
+        byte[] expected = "image-data".getBytes();
+
+        GetObjectResponse response = mock(GetObjectResponse.class);
+        when(response.readAllBytes()).thenReturn(expected);
+
+        when(minioClient.getObject(any())).thenReturn(response);
+
+        byte[] result = minioService.getAvatar(url);
+
+        assertArrayEquals(expected, result);
+        verify(minioClient).getObject(any());
+    }
+
+
+
+    @Test
+    void getAvatar_correctObjectNameExtracted() throws Exception {
+        String url = "http://localhost/test-bucket/avatars/user1.png";
+
+        GetObjectResponse response = mock(GetObjectResponse.class);
+        when(response.readAllBytes()).thenReturn(new byte[]{1});
+
+        ArgumentCaptor<GetObjectArgs> captor = ArgumentCaptor.forClass(GetObjectArgs.class);
+        when(minioClient.getObject(captor.capture())).thenReturn(response);
+
+        minioService.getAvatar(url);
+
+        assertEquals("avatars/user1.png", captor.getValue().object());
+        assertEquals("test-bucket", captor.getValue().bucket());
+    }
+
+
+
+    @Test
+    void getAvatar_minioThrowsException() throws Exception {
+        String url = "http://localhost/test-bucket/file.png";
+
+        when(minioClient.getObject(any()))
+                .thenThrow(new RuntimeException("Minio error"));
+
+        assertThrows(RuntimeException.class,
+                () -> minioService.getAvatar(url));
+    }
+
+
+    @Test
+    void getAvatar_emptyFile() throws Exception {
+        String url = "http://localhost/test-bucket/file.png";
+
+        GetObjectResponse response = mock(GetObjectResponse.class);
+        when(response.readAllBytes()).thenReturn(new byte[0]);
+
+        when(minioClient.getObject(any())).thenReturn(response);
+
+        byte[] result = minioService.getAvatar(url);
+
+        assertEquals(0, result.length);
+    }
+
+
+    @Test
+    void getAvatar_nestedPath() throws Exception {
+        String url = "http://localhost/test-bucket/avatars/users/123/photo.jpg";
+
+        GetObjectResponse response = mock(GetObjectResponse.class);
+        when(response.readAllBytes()).thenReturn(new byte[]{5});
+
+        ArgumentCaptor<GetObjectArgs> captor = ArgumentCaptor.forClass(GetObjectArgs.class);
+        when(minioClient.getObject(captor.capture())).thenReturn(response);
+
+        minioService.getAvatar(url);
+
+        assertEquals("avatars/users/123/photo.jpg", captor.getValue().object());
+    }
+
 }
 
