@@ -1,15 +1,13 @@
 package com.example.project.service;
 
-import io.minio.BucketExistsArgs;
-import io.minio.MakeBucketArgs;
-import io.minio.MinioClient;
-import io.minio.PutObjectArgs;
+import io.minio.*;
 import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.io.InputStream;
 import java.util.UUID;
 
 @Service
@@ -52,6 +50,19 @@ public class MinioService {
         );
 
         return "http://localhost:9000/" + bucket + "/" + filename;
+    }
+
+    public byte[] getAvatar(String avatarUrl) throws Exception {
+
+        String objectName = avatarUrl.substring(avatarUrl.indexOf(bucket + "/") + bucket.length() + 1);
+
+        try (InputStream stream = minioClient.getObject(
+                GetObjectArgs.builder()
+                        .bucket(bucket)
+                        .object(objectName)
+                        .build())) {
+            return stream.readAllBytes();
+        }
     }
 }
 

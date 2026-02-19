@@ -9,6 +9,7 @@ import com.example.project.service.ProfileServiceImpl;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -44,7 +45,6 @@ public class ProfileRestController {
     }
 
     @GetMapping("/user/{userId}")
-    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<ProfileDTO> getProfileByUserId(@PathVariable UUID userId) {
         log.info("Получение профиля с UserID: {} через REST контроллер", userId);
         Profile profile = profileService.getProfileByUserId(userId);
@@ -115,6 +115,30 @@ public class ProfileRestController {
         profileService.updateProfile(id, profile);
 
         return ResponseEntity.ok(Map.of("avatarUrl", avatarUrl));
+    }
+
+
+    @GetMapping("/{id}/avatar")
+    public ResponseEntity<byte[]> getAvatar(@PathVariable UUID id) {
+        try {
+            Profile profile = profileService.getProfileById(id);
+            String avatarUrl = profile.getAvatarUrl();
+
+            if (avatarUrl == null || avatarUrl.isBlank()) {
+                return ResponseEntity.notFound().build();
+            }
+
+            byte[] imageBytes = minioService.getAvatar(avatarUrl);
+            String contentType = avatarUrl.contains(".png") ? "image/png" : "image/jpeg";
+
+            return ResponseEntity.ok()
+                    .header(HttpHeaders.CONTENT_TYPE, contentType)
+                    .header(HttpHeaders.CACHE_CONTROL, "max-age=3600")
+                    .body(imageBytes);
+        } catch (Exception e) {
+            log.error("Ошибка получения аватара {}: {}", id, e.getMessage());
+            return ResponseEntity.notFound().build();
+        }
     }
 
 }
