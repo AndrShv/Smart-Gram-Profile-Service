@@ -50,9 +50,6 @@ class ProfileServiceImplTest {
                 .location(String.valueOf(Countries.BELGIUM))
                 .relationStatus(RelationsStatus.SINGLE)
                 .gender(Genders.MALE)
-                .followersIds(0)
-                .followingIds(0)
-                .postsIds(0)
                 .build();
 
         UUID userId = UUID.randomUUID();

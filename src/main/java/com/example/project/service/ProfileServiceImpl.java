@@ -21,6 +21,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -84,9 +85,6 @@ public class ProfileServiceImpl implements ProfileCrudService, ProfileAdditional
                     .relationStatus(profileDTO.getRelationStatus())
                     .avatarUrl(profileDTO.getAvatarUrl())
                     .gender(profileDTO.getGender())
-                    .followersId(profileDTO.getFollowersIds())
-                    .followingsId(profileDTO.getFollowingIds())
-                    .postsId(profileDTO.getPostsIds())
                     .build();
 
             Profile savedProfile = profileRepository.save(profile);
@@ -113,9 +111,6 @@ public class ProfileServiceImpl implements ProfileCrudService, ProfileAdditional
         existingProfile.setRelationStatus(profile.getRelationStatus());
         existingProfile.setAvatarUrl(profile.getAvatarUrl());
         existingProfile.setGender(profile.getGender());
-        existingProfile.setFollowersId(profile.getFollowersId());
-        existingProfile.setFollowingsId(profile.getFollowingsId());
-        existingProfile.setPostsId(profile.getPostsId());
 
         Profile updatedProfile = profileRepository.save(existingProfile);
         log.info("✅ Профиль с ID: {} успешно обновлен", id);
@@ -160,17 +155,21 @@ public class ProfileServiceImpl implements ProfileCrudService, ProfileAdditional
 
     @Override
     public List<ProfileDTO> searchProfiles(String query) {
-        log.info("Поиск профилей по запросу: {}", query);
-        String lowerQuery = query.toLowerCase();
-        List<ProfileDTO> profiles = profileRepository.findAll()
+        String lowerQuery = query.toLowerCase().trim();
+        return profileRepository.findAll()
                 .stream()
-                .filter(p -> p.getName().toLowerCase().contains(lowerQuery)
-                        || p.getSurname().toLowerCase().contains(lowerQuery)
-                        || (p.getBioDescription() != null && p.getBioDescription().toLowerCase().contains(lowerQuery)))
+                .filter(p -> {
+                    String fullName = (p.getName() + " " + p.getSurname()).toLowerCase();
+                    String reverseName = (p.getSurname() + " " + p.getName()).toLowerCase();
+                    return p.getName().toLowerCase().contains(lowerQuery)
+                            || p.getSurname().toLowerCase().contains(lowerQuery)
+                            || fullName.contains(lowerQuery)
+                            || reverseName.contains(lowerQuery)                  
+                            || (p.getBioDescription() != null
+                            && p.getBioDescription().toLowerCase().contains(lowerQuery));
+                })
                 .map(profileMapper::toDto)
                 .collect(Collectors.toList());
-        log.info("✅ Найдено {} профилей по запросу '{}'", profiles.size(), query);
-        return profiles;
     }
 
     @Override
@@ -179,5 +178,7 @@ public class ProfileServiceImpl implements ProfileCrudService, ProfileAdditional
         log.info("Общее количество профилей: {}", count);
         return count;
     }
+
+
 
 }

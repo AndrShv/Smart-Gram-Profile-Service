@@ -2,6 +2,7 @@ package com.example.project.dto;
 
 import com.example.project.enums.Genders;
 import com.example.project.enums.RelationsStatus;
+import jakarta.persistence.Column;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
@@ -42,9 +43,9 @@ public class ProfileDTO {
 
     private String avatarUrl;
     private Genders gender;
-    private int followersIds;
-    private int followingIds;
-    private int postsIds;
 
+    private long postsCount;
+    private long followersCount;
+    private long followingsCount;
 
 }

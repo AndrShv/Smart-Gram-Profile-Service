@@ -40,6 +40,7 @@ public class SecurityConfig {
                                 "/images/**",
                                 "/js/**"
                         ).permitAll()
+                        .requestMatchers("/api/subscriptions/**").authenticated()
                         .requestMatchers("/api/profiles/all").hasRole("ADMIN")
                         .requestMatchers("/profiles/create", "/profiles/success").authenticated()
                         .requestMatchers("/api/profiles/user/**").hasRole("ADMIN")
