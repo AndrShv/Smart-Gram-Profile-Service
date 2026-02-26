@@ -25,13 +25,15 @@ public class FeignClientInterceptor implements RequestInterceptor {
 
     @Override
     public void apply(RequestTemplate template) {
-        String token = null;
-
-        token = getOAuth2Token();
+        String token = getJwtFromHeader();
 
         if (token == null) {
             token = getJwtFromCookie();
         }
+        if (token == null) {
+            token = getOAuth2Token();
+        }
+
         if (token != null) {
             template.header("Authorization", "Bearer " + token);
             log.debug("Added Authorization header to Feign request");
@@ -39,6 +41,7 @@ public class FeignClientInterceptor implements RequestInterceptor {
             log.warn("No authentication token found for Feign request");
         }
     }
+
 
     private String getOAuth2Token() {
         try {
@@ -87,4 +90,24 @@ public class FeignClientInterceptor implements RequestInterceptor {
 
         return null;
     }
+
+    private String getJwtFromHeader() {
+        try {
+            ServletRequestAttributes attributes =
+                    (ServletRequestAttributes) RequestContextHolder.getRequestAttributes();
+
+            if (attributes != null) {
+                HttpServletRequest request = attributes.getRequest();
+                String authHeader = request.getHeader("Authorization");
+                if (authHeader != null && authHeader.startsWith("Bearer ")) {
+                    log.debug("Using JWT from Authorization header");
+                    return authHeader.substring(7);
+                }
+            }
+        } catch (Exception e) {
+            log.warn("Failed to get JWT from header: {}", e.getMessage());
+        }
+        return null;
+    }
+
 }

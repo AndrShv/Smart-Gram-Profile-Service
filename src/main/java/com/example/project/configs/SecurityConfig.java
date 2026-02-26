@@ -1,15 +1,16 @@
 package com.example.project.configs;
 
 import com.example.project.filters.JwtFilter;
-import com.example.project.handlers.JwtLoginSuccessHandler;
-import com.example.project.handlers.OAuth2LoginSuccessHandler;
+
 import lombok.RequiredArgsConstructor;
 import org.springframework.amqp.support.converter.Jackson2JsonMessageConverter;
 import org.springframework.amqp.support.converter.MessageConverter;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
@@ -20,8 +21,7 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 public class SecurityConfig {
     private final JwtAuthenticationEntryPoint jwtAuthenticationEntryPoint;
     private final JwtFilter jwtFilter;
-    private final OAuth2LoginSuccessHandler oAuth2LoginSuccessHandler;
-    private final JwtLoginSuccessHandler jwtLoginSuccessHandler;
+
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
@@ -35,26 +35,21 @@ public class SecurityConfig {
                                 "/api/password/reset/**",
                                 "/auth/**",
                                 "/oauth2/**",
-                                "/css/**",
+                                "/static.css/**",
                                 "/static/**",
                                 "/images/**",
                                 "/js/**"
                         ).permitAll()
+                        .requestMatchers("/api/subscriptions/**").authenticated()
+                        .requestMatchers("/api/profiles/all").hasRole("ADMIN")
+                        .requestMatchers("/profiles/create", "/profiles/success").authenticated()
+                        .requestMatchers("/api/profiles/user/**").hasRole("ADMIN")
+                        .requestMatchers("/api/profiles/gender/**").hasRole("ADMIN")
+                        .requestMatchers("/api/profiles/{id}").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.DELETE, "/api/profiles/**").hasRole("ADMIN")
+                        .requestMatchers("/actuator/**").permitAll()
+                        .requestMatchers("/api/auth/**").permitAll()
                         .anyRequest().authenticated()
-                )
-                .formLogin(form -> form
-                        .loginPage("/auth/login")
-                        .loginProcessingUrl("/auth/login")
-                        .usernameParameter("email")
-                        .passwordParameter("password")
-                        .successHandler(jwtLoginSuccessHandler)
-                        .failureUrl("/auth/login?error")
-                        .permitAll()
-                )
-                .oauth2Login(oauth2 -> oauth2
-                        .loginPage("/auth/login")
-                        .successHandler(oAuth2LoginSuccessHandler)
-                        .failureUrl("/auth/login?error")
                 );
 
         return http.build();
