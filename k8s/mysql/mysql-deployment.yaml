@@ -1,0 +1,31 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mysql-profile
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: mysql-profile
+  template:
+    metadata:
+      labels:
+        app: mysql-profile
+    spec:
+      containers:
+        - name: mysql
+          image: mysql:8.0
+          ports:
+            - containerPort: 3306
+          env:
+            - name: MYSQL_ROOT_PASSWORD
+              value: "1111"
+            - name: MYSQL_DATABASE
+              value: profileservice
+          volumeMounts:
+            - name: mysql-storage
+              mountPath: /var/lib/mysql
+      volumes:
+        - name: mysql-storage
+          persistentVolumeClaim:
+            claimName: mysql-profile-pvc
