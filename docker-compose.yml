@@ -11,6 +11,7 @@ services:
       - "3308:3306"
     volumes:
       - mysql_data:/var/lib/mysql
+
   minio:
     image: minio/minio
     container_name: minio
@@ -24,8 +25,16 @@ services:
     volumes:
       - minio_data:/data
 
+  rabbitmq:
+    image: rabbitmq:3-management
+    container_name: rabbitmq
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    environment:
+      RABBITMQ_DEFAULT_USER: guest
+      RABBITMQ_DEFAULT_PASS: guest
 
 volumes:
   mysql_data:
   minio_data:
-
