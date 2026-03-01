@@ -27,16 +27,20 @@ public class NotificationServiceImpl implements NotificationCrudService {
 
     @Override
     public void deleteNotificationById(UUID id) {
-        log.info("Удаление уведомления с ID: {}", id);
-        try {
-            notificationRepository.deleteById(id);
-            log.info("Уведомление с ID {} успешно удалено", id);
-        } catch (Exception e) {
-            log.error("Ошибка при удалении уведомления с ID {}: {}", id, e.getMessage(), e);
-            throw new RuntimeException("Failed to delete notification with ID: " + id);
+        if (id == null) {
+            throw new IllegalArgumentException("Notification id must not be null");
         }
-    }
 
+        log.info("Удаление уведомления с ID: {}", id);
+
+        if (!notificationRepository.existsById(id)) {
+            throw new RuntimeException("Notification not found with id: " + id);
+        }
+
+        notificationRepository.deleteById(id);
+
+        log.info("Уведомление с ID {} успешно удалено", id);
+    }
     @Override
     public Notification getNotificationById(UUID id) {
         log.info("Получение уведомления с ID: {}", id);
