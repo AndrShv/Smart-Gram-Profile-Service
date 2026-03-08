@@ -19,9 +19,6 @@ public interface ProfileMapper {
     @Mapping(target = "userId", source = "userId", qualifiedByName = "uuidToString")
     @Mapping(target = "location", source = "location", qualifiedByName = "countryToString")
     @Mapping(target = "birthDate", source = "birthDate", qualifiedByName = "dateToString")
-    @Mapping(target = "followersIds", source = "followersId")
-    @Mapping(target = "followingIds", source = "followingsId")
-    @Mapping(target = "postsIds", source = "postsId")
     ProfileDTO toDto(Profile profile);
 
     /* =======================
@@ -31,9 +28,6 @@ public interface ProfileMapper {
     @Mapping(target = "userId", source = "userId", qualifiedByName = "stringToUuid")
     @Mapping(target = "location", source = "location", qualifiedByName = "stringToCountry")
     @Mapping(target = "birthDate", source = "birthDate", qualifiedByName = "stringToDate")
-    @Mapping(target = "followersId", source = "followersIds")
-    @Mapping(target = "followingsId", source = "followingIds")
-    @Mapping(target = "postsId", source = "postsIds")
     Profile toEntity(ProfileDTO dto);
 
     /* =======================
