@@ -44,12 +44,13 @@ public class SecurityConfig {
                         .requestMatchers("/api/subscriptions/**").authenticated()
                         .requestMatchers("/api/profiles/all").hasRole("ADMIN")
                         .requestMatchers("/profiles/create", "/profiles/success").authenticated()
-                        .requestMatchers("/api/profiles/user/**").hasRole("ADMIN")
-                        .requestMatchers("/api/profiles/gender/**").hasRole("ADMIN")
-                        .requestMatchers("/api/profiles/{id}").hasRole("ADMIN")
+                        .requestMatchers("/api/profiles/user/**").authenticated()
+                        .requestMatchers("/api/profiles/gender/**").authenticated()
+                        .requestMatchers("/api/profiles/{id}").authenticated()
                         .requestMatchers(HttpMethod.DELETE, "/api/profiles/**").hasRole("ADMIN")
                         .requestMatchers("/actuator/**").permitAll()
                         .requestMatchers("/api/auth/**").permitAll()
+                        .requestMatchers("/favicon.ico").permitAll()
                         .anyRequest().authenticated()
                 );
 
