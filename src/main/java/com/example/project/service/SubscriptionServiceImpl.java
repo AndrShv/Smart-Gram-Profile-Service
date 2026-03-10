@@ -4,6 +4,7 @@ import com.example.project.dto.SubscriberDTO;
 import com.example.project.dto.SubscriptionDTO;
 import com.example.project.entity.Subscriber;
 import com.example.project.entity.Subscriptions;
+import com.example.project.exceptions.AlreadySubscribedException;
 import com.example.project.interfaces.SubscriptionService;
 import com.example.project.repository.SubscriberRepository;
 import com.example.project.repository.SubscriptionsRepository;
@@ -31,7 +32,7 @@ public class SubscriptionServiceImpl implements SubscriptionService {
             throw new RuntimeException("Нельзя подписаться на себя");
         }
         if (subscriberRepository.existsByTargetUserIdAndSubscriberUserId(targetUserId, subscriberId)) {
-            throw new RuntimeException("Вы уже подписаны на этого пользователя");
+            throw new AlreadySubscribedException("Вы уже подписаны на этого пользователя");
         }
 
         Subscriber subscriber = Subscriber.builder()

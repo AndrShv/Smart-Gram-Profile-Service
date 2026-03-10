@@ -49,5 +49,6 @@ public class GlobalExceptionHandler {
     public ResponseEntity<String> handleNotSubscribed(NotSubscribedException ex) {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(ex.getMessage());
     }
+
 }
 
