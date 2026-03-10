@@ -17,7 +17,7 @@ import java.util.List;
 import java.util.UUID;
 
 @Entity
-@Table(name = "users")
+@Table(name = "profiles")
 @Data
 @Builder
 @AllArgsConstructor
@@ -64,14 +64,16 @@ public class Profile {
     private Genders gender;
 
 
-    @Column(name = "followers_id", nullable = false)
-    private int followersId;
+    @Column(name = "post_count", nullable = false)
+    private long postsCount;
 
-    @Column(name = "followings_id", nullable = false)
-    private int followingsId;
+    @Column(name = "followers_count", nullable = false)
+    private long followersCount;
 
-    @Column(name = "posts_id", nullable = false)
-    private int postsId;
+    @Column(name = "followings_count", nullable = false)
+    private long followingsCount;
+
+
 
 }
 
