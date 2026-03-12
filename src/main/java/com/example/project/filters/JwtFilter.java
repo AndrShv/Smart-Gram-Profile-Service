@@ -1,8 +1,7 @@
 package com.example.project.filters;
 
-
-import com.example.project.service.custom.CustomUserDetailsService;
 import com.example.project.utils.JwtUtil;
+import io.jsonwebtoken.Claims;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -10,8 +9,8 @@ import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
@@ -19,6 +18,8 @@ import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
 import java.util.Arrays;
+import java.util.List;
+import java.util.stream.Collectors;
 
 @Slf4j
 @Component
@@ -26,7 +27,6 @@ import java.util.Arrays;
 public class JwtFilter extends OncePerRequestFilter {
 
     private final JwtUtil jwtUtil;
-    private final CustomUserDetailsService userDetailsService;
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
@@ -55,15 +55,22 @@ public class JwtFilter extends OncePerRequestFilter {
         }
 
         if (email != null && SecurityContextHolder.getContext().getAuthentication() == null) {
-            UserDetails userDetails = userDetailsService.loadUserByUsername(email);
-            log.debug("User loaded: {}, authorities: {}", userDetails.getUsername(), userDetails.getAuthorities());
+            Claims claims = jwtUtil.extractAllClaims(token);
+            List<String> authorities = (List<String>) claims.get("authorities");
+            String userId = claims.get("userId", String.class);
+
+            List<SimpleGrantedAuthority> grantedAuthorities = authorities.stream()
+                    .map(auth -> new SimpleGrantedAuthority("ROLE_" + auth))
+                    .collect(Collectors.toList());
+
+            log.debug("User from token: {}, userId: {}, authorities: {}", email, userId, grantedAuthorities);
 
             UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(
-                    userDetails, null, userDetails.getAuthorities());
+                    userId, null, grantedAuthorities);
 
             authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
             SecurityContextHolder.getContext().setAuthentication(authentication);
-            log.info("✅ Authentication set for user: {} with roles: {}", email, userDetails.getAuthorities());
+            log.info("✅ Authentication set for user: {} (userId: {}) with roles: {}", email, userId, grantedAuthorities);
         } else if (email == null) {
             log.warn("❌ Email is null, authentication not set");
         } else {
@@ -108,14 +115,14 @@ public class JwtFilter extends OncePerRequestFilter {
 
         boolean shouldSkip =
                 path.startsWith("/api/auth/") ||
-                        path.startsWith("/api/password/reset/") ||
+                        path.startsWith("/api/auth/") && !path.equals("/api/auth/me") ||
                         path.startsWith("/auth/") ||
                         path.startsWith("/oauth2/") ||
-                        path.startsWith("/css/") ||
+                        path.startsWith("/static.css/") ||
                         path.startsWith("/static/") ||
                         path.startsWith("/images/") ||
+                        path.startsWith("/actuator/") ||
                         path.startsWith("/js/");
-
 
         log.debug("Path: {}, shouldNotFilter: {}", path, shouldSkip);
         return shouldSkip;
