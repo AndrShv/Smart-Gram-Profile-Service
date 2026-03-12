@@ -1,5 +1,6 @@
 package com.example.project.dto;
 
+import com.example.project.enums.NotificationType;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -13,11 +14,13 @@ import java.util.UUID;
 @NoArgsConstructor
 @AllArgsConstructor
 public class NotificationDTO {
-
     private UUID id;
-    private UUID userId;
-    private UUID postId;
+    private UUID recipientId;
+    private UUID actorId;
+    private String entityId;
+    private NotificationType type;
     private String username;
+    private String message;
+    private boolean read;
     private LocalDateTime createdAt;
-
 }

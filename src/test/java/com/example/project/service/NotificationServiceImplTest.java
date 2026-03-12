@@ -15,8 +15,9 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
-import static org.junit.Assert.*;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
+
 @ExtendWith(MockitoExtension.class)
 class NotificationServiceImplTest {
 
@@ -30,55 +31,116 @@ class NotificationServiceImplTest {
     private NotificationServiceImpl notificationService;
 
     // =========================================================
-    // deleteNotificationById
+    // getCurrentUserNotifications
     // =========================================================
 
     @Test
-    void deleteNotification_success() {
-        UUID id = UUID.randomUUID();
+    void getCurrentUserNotifications_success() {
+        UUID userId = UUID.randomUUID();
+        mockCurrentUser(userId);
 
-        when(notificationRepository.existsById(id)).thenReturn(true);
-        doNothing().when(notificationRepository).deleteById(id);
+        when(notificationRepository.findByRecipientIdOrderByCreatedAtDesc(userId))
+                .thenReturn(List.of(new Notification(), new Notification()));
 
-        notificationService.deleteNotificationById(id);
+        List<Notification> result = notificationService.getCurrentUserNotifications();
 
-        verify(notificationRepository).existsById(id);
-        verify(notificationRepository).deleteById(id);
+        assertEquals(2, result.size());
+        verify(notificationRepository).findByRecipientIdOrderByCreatedAtDesc(userId);
     }
 
     @Test
-    void deleteNotification_repositoryThrows() {
-        UUID id = UUID.randomUUID();
+    void getCurrentUserNotifications_returnsEmpty() {
+        UUID userId = UUID.randomUUID();
+        mockCurrentUser(userId);
 
-        when(notificationRepository.existsById(id)).thenReturn(true);
+        when(notificationRepository.findByRecipientIdOrderByCreatedAtDesc(userId))
+                .thenReturn(List.of());
 
-        doThrow(new RuntimeException("DB error"))
-                .when(notificationRepository)
-                .deleteById(id);
+        List<Notification> result = notificationService.getCurrentUserNotifications();
 
-        RuntimeException ex = assertThrows(RuntimeException.class,
-                () -> notificationService.deleteNotificationById(id));
-
-        assertEquals("DB error", ex.getMessage());
-    }
-    @Test
-    void deleteNotification_nullId() {
-        assertThrows(IllegalArgumentException.class,
-                () -> notificationService.deleteNotificationById(null));
+        assertTrue(result.isEmpty());
     }
 
     @Test
-    void deleteNotification_verifyCalledOnce() {
-        UUID id = UUID.randomUUID();
+    void getCurrentUserNotifications_nullUser_throws() {
+        when(authClient.getCurrentUser()).thenReturn(null);
 
-        when(notificationRepository.existsById(id)).thenReturn(true);
-
-        notificationService.deleteNotificationById(id);
-
-        verify(notificationRepository, times(1)).deleteById(id);
+        assertThrows(UnauthorizedException.class,
+                () -> notificationService.getCurrentUserNotifications());
     }
+
+    @Test
+    void getCurrentUserNotifications_nullUserId_throws() {
+        when(authClient.getCurrentUser())
+                .thenReturn(UserResponseDTO.builder().id(null).build());
+
+        assertThrows(UnauthorizedException.class,
+                () -> notificationService.getCurrentUserNotifications());
+    }
+
+    @Test
+    void getCurrentUserNotifications_invalidUUID_throws() {
+        when(authClient.getCurrentUser())
+                .thenReturn(UserResponseDTO.builder().id("not-a-uuid").build());
+
+        assertThrows(UnauthorizedException.class,
+                () -> notificationService.getCurrentUserNotifications());
+    }
+
     // =========================================================
-    // getNotificationById
+    // getUnreadNotifications
+    // =========================================================
+
+    @Test
+    void getUnreadNotifications_success() {
+        UUID userId = UUID.randomUUID();
+        mockCurrentUser(userId);
+
+        when(notificationRepository.findByRecipientIdAndReadFalse(userId))
+                .thenReturn(List.of(new Notification()));
+
+        List<Notification> result = notificationService.getUnreadNotifications();
+
+        assertEquals(1, result.size());
+    }
+
+    @Test
+    void getUnreadNotifications_emptyList() {
+        UUID userId = UUID.randomUUID();
+        mockCurrentUser(userId);
+
+        when(notificationRepository.findByRecipientIdAndReadFalse(userId))
+                .thenReturn(List.of());
+
+        assertTrue(notificationService.getUnreadNotifications().isEmpty());
+    }
+
+    // =========================================================
+    // countUnread
+    // =========================================================
+
+    @Test
+    void countUnread_returnsCount() {
+        UUID userId = UUID.randomUUID();
+        mockCurrentUser(userId);
+
+        when(notificationRepository.countByRecipientIdAndReadFalse(userId)).thenReturn(5L);
+
+        assertEquals(5L, notificationService.countUnread());
+    }
+
+    @Test
+    void countUnread_returnsZero() {
+        UUID userId = UUID.randomUUID();
+        mockCurrentUser(userId);
+
+        when(notificationRepository.countByRecipientIdAndReadFalse(userId)).thenReturn(0L);
+
+        assertEquals(0L, notificationService.countUnread());
+    }
+
+    // =========================================================
+    // getById
     // =========================================================
 
     @Test
@@ -86,23 +148,21 @@ class NotificationServiceImplTest {
         UUID id = UUID.randomUUID();
         Notification notification = Notification.builder().id(id).build();
 
-        when(notificationRepository.findById(id))
-                .thenReturn(Optional.of(notification));
+        when(notificationRepository.findById(id)).thenReturn(Optional.of(notification));
 
-        Notification result = notificationService.getNotificationById(id);
+        Notification result = notificationService.getById(id);
 
         assertEquals(id, result.getId());
     }
 
     @Test
-    void getById_notFound() {
+    void getById_notFound_throws() {
         UUID id = UUID.randomUUID();
 
-        when(notificationRepository.findById(id))
-                .thenReturn(Optional.empty());
+        when(notificationRepository.findById(id)).thenReturn(Optional.empty());
 
         assertThrows(RuntimeException.class,
-                () -> notificationService.getNotificationById(id));
+                () -> notificationService.getById(id));
     }
 
     @Test
@@ -113,121 +173,132 @@ class NotificationServiceImplTest {
                 .thenThrow(new RuntimeException("DB failure"));
 
         assertThrows(RuntimeException.class,
-                () -> notificationService.getNotificationById(id));
-    }
-
-    @Test
-    void getById_nullId() {
-        assertThrows(Exception.class,
-                () -> notificationService.getNotificationById(null));
+                () -> notificationService.getById(id));
     }
 
     // =========================================================
-    // getCurrentUserNotifications
+    // markAsRead
     // =========================================================
 
     @Test
-    void getCurrentUserNotifications_success() {
-        UUID userId = UUID.randomUUID();
+    void markAsRead_success() {
+        UUID id = UUID.randomUUID();
+        Notification notification = Notification.builder().id(id).read(false).build();
 
-        UserResponseDTO dto = UserResponseDTO.builder()
-                .id(userId.toString())
-                .build();
+        when(notificationRepository.findById(id)).thenReturn(Optional.of(notification));
+        when(notificationRepository.save(notification)).thenReturn(notification);
 
-        when(authClient.getCurrentUser()).thenReturn(dto);
-        when(notificationRepository.findByUserId(userId))
-                .thenReturn(List.of(new Notification(), new Notification()));
+        Notification result = notificationService.markAsRead(id);
 
-        List<Notification> result = notificationService.getCurrentUserNotifications();
-
-        assertEquals(2, result.size());
+        assertTrue(result.isRead());
+        verify(notificationRepository).save(notification);
     }
 
     @Test
-    void getCurrentUserNotifications_nullUser() {
-        when(authClient.getCurrentUser()).thenReturn(null);
+    void markAsRead_notFound_throws() {
+        UUID id = UUID.randomUUID();
 
-        assertThrows(UnauthorizedException.class,
-                () -> notificationService.getCurrentUserNotifications());
-    }
-
-    @Test
-    void getCurrentUserNotifications_nullId() {
-        UserResponseDTO dto = UserResponseDTO.builder()
-                .id(null)
-                .build();
-
-        when(authClient.getCurrentUser()).thenReturn(dto);
-
-        assertThrows(UnauthorizedException.class,
-                () -> notificationService.getCurrentUserNotifications());
-    }
-
-    @Test
-    void getCurrentUserNotifications_invalidUUID() {
-        UserResponseDTO dto = UserResponseDTO.builder()
-                .id("invalid-uuid")
-                .build();
-
-        when(authClient.getCurrentUser()).thenReturn(dto);
-
-        assertThrows(UnauthorizedException.class,
-                () -> notificationService.getCurrentUserNotifications());
-    }
-
-    @Test
-    void getCurrentUserNotifications_repositoryReturnsEmpty() {
-        UUID userId = UUID.randomUUID();
-
-        UserResponseDTO dto = UserResponseDTO.builder()
-                .id(userId.toString())
-                .build();
-
-        when(authClient.getCurrentUser()).thenReturn(dto);
-        when(notificationRepository.findByUserId(userId))
-                .thenReturn(List.of());
-
-        List<Notification> result = notificationService.getCurrentUserNotifications();
-
-        assertTrue(result.isEmpty());
-    }
-
-    // =========================================================
-    // saveBatchInternal
-    // =========================================================
-
-    @Test
-    void saveBatch_success() {
-        List<Notification> list = List.of(new Notification(), new Notification());
-
-        notificationService.saveBatchInternal(list);
-
-        verify(notificationRepository).saveAll(list);
-    }
-
-    @Test
-    void saveBatch_nullList() {
-        notificationService.saveBatchInternal(null);
-
-        verify(notificationRepository, never()).saveAll(any());
-    }
-
-    @Test
-    void saveBatch_emptyList() {
-        notificationService.saveBatchInternal(List.of());
-
-        verify(notificationRepository, never()).saveAll(any());
-    }
-
-    @Test
-    void saveBatch_repositoryThrows() {
-        List<Notification> list = List.of(new Notification());
-
-        doThrow(new RuntimeException("DB error"))
-                .when(notificationRepository)
-                .saveAll(list);
+        when(notificationRepository.findById(id)).thenReturn(Optional.empty());
 
         assertThrows(RuntimeException.class,
-                () -> notificationService.saveBatchInternal(list));
+                () -> notificationService.markAsRead(id));
+
+        verify(notificationRepository, never()).save(any());
+    }
+
+    // =========================================================
+    // markAllAsRead
+    // =========================================================
+
+    @Test
+    void markAllAsRead_success() {
+        UUID userId = UUID.randomUUID();
+        mockCurrentUser(userId);
+
+        Notification n1 = Notification.builder().read(false).build();
+        Notification n2 = Notification.builder().read(false).build();
+
+        when(notificationRepository.findByRecipientIdAndReadFalse(userId))
+                .thenReturn(List.of(n1, n2));
+
+        notificationService.markAllAsRead();
+
+        assertTrue(n1.isRead());
+        assertTrue(n2.isRead());
+        verify(notificationRepository).saveAll(List.of(n1, n2));
+    }
+
+    @Test
+    void markAllAsRead_nothingToMark() {
+        UUID userId = UUID.randomUUID();
+        mockCurrentUser(userId);
+
+        when(notificationRepository.findByRecipientIdAndReadFalse(userId))
+                .thenReturn(List.of());
+
+        notificationService.markAllAsRead();
+
+        verify(notificationRepository).saveAll(List.of());
+    }
+
+    // =========================================================
+    // deleteById
+    // =========================================================
+
+    @Test
+    void deleteById_success() {
+        UUID id = UUID.randomUUID();
+
+        when(notificationRepository.existsById(id)).thenReturn(true);
+        doNothing().when(notificationRepository).deleteById(id);
+
+        notificationService.deleteById(id);
+
+        verify(notificationRepository).existsById(id);
+        verify(notificationRepository).deleteById(id);
+    }
+
+    @Test
+    void deleteById_notFound_throws() {
+        UUID id = UUID.randomUUID();
+
+        when(notificationRepository.existsById(id)).thenReturn(false);
+
+        assertThrows(RuntimeException.class,
+                () -> notificationService.deleteById(id));
+
+        verify(notificationRepository, never()).deleteById(any());
+    }
+
+    @Test
+    void deleteById_repositoryThrows() {
+        UUID id = UUID.randomUUID();
+
+        when(notificationRepository.existsById(id)).thenReturn(true);
+        doThrow(new RuntimeException("DB error"))
+                .when(notificationRepository).deleteById(id);
+
+        assertThrows(RuntimeException.class,
+                () -> notificationService.deleteById(id));
+    }
+
+    @Test
+    void deleteById_calledOnce() {
+        UUID id = UUID.randomUUID();
+
+        when(notificationRepository.existsById(id)).thenReturn(true);
+
+        notificationService.deleteById(id);
+
+        verify(notificationRepository, times(1)).deleteById(id);
+    }
+
+    // =========================================================
+    // helpers
+    // =========================================================
+
+    private void mockCurrentUser(UUID userId) {
+        when(authClient.getCurrentUser())
+                .thenReturn(UserResponseDTO.builder().id(userId.toString()).build());
     }
 }

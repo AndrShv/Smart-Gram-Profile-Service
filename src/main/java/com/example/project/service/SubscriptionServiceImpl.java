@@ -6,6 +6,7 @@ import com.example.project.entity.Subscriber;
 import com.example.project.entity.Subscriptions;
 import com.example.project.exceptions.AlreadySubscribedException;
 import com.example.project.interfaces.SubscriptionService;
+import com.example.project.repository.ProfileRepository;
 import com.example.project.repository.SubscriberRepository;
 import com.example.project.repository.SubscriptionsRepository;
 import lombok.RequiredArgsConstructor;
@@ -25,6 +26,7 @@ public class SubscriptionServiceImpl implements SubscriptionService {
 
     private final SubscriberRepository subscriberRepository;
     private final SubscriptionsRepository subscriptionsRepository;
+    private final NotificationProducer notificationProducer;
 
     @Override
     public void subscribe(UUID subscriberId, UUID targetUserId) {
@@ -48,6 +50,8 @@ public class SubscriptionServiceImpl implements SubscriptionService {
                 .createdAt(LocalDateTime.now())
                 .build();
         subscriptionsRepository.save(subscription);
+
+        notificationProducer.sendProfileFollowed(targetUserId.toString(), subscriberId.toString(), targetUserId.toString(), "Пользователь " + subscriberId);
 
         log.info("Пользователь {} подписался на {}", subscriberId, targetUserId);
     }

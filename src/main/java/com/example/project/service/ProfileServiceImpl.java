@@ -7,6 +7,7 @@ import com.example.project.dto.UserResponseDTO;
 import com.example.project.entity.Profile;
 import com.example.project.enums.Countries;
 import com.example.project.enums.Genders;
+import com.example.project.event.NotificationMessage;
 import com.example.project.exceptions.ProfileAlreadyExistedException;
 import com.example.project.exceptions.UserNotFoundByIdException;
 import com.example.project.interfaces.ProfileAdditionalService;
@@ -21,7 +22,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -35,7 +35,7 @@ public class ProfileServiceImpl implements ProfileCrudService, ProfileAdditional
     private final ProfileRepository profileRepository;
     private final ProfileMapper profileMapper;
     private final AuthClient authClient;
-
+    private final NotificationProducer notificationProducer;
 
     @Override
     public List<ProfileDTO> getAllProfiles() {
@@ -87,8 +87,13 @@ public class ProfileServiceImpl implements ProfileCrudService, ProfileAdditional
                     .gender(profileDTO.getGender())
                     .build();
 
+
             Profile savedProfile = profileRepository.save(profile);
             log.info("✅ Профиль с ID: {} успешно создан", savedProfile.getId());
+
+            notificationProducer.sendProfileCreated(profile.getId().toString(), currentUser.getId(), currentUser.getUsername());
+            log.info("Отправка уведомления о создании профиля для пользователя с ID: {}", currentUser.getId());
+
             return savedProfile;
         });
     }
