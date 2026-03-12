@@ -1,6 +1,5 @@
 package com.example.project.service;
 
-
 import com.example.project.client.AuthClient;
 import com.example.project.dto.ProfileDTO;
 import com.example.project.dto.UserResponseDTO;
@@ -14,6 +13,8 @@ import com.example.project.interfaces.ProfileAdditionalService;
 import com.example.project.interfaces.ProfileCrudService;
 import com.example.project.interfaces.ProfileStatsService;
 import com.example.project.mappers.ProfileMapper;
+import com.example.project.metrics.ProfileMetricsService;
+import com.example.project.metrics.ProfilePerformanceMetricsService;
 import com.example.project.repository.ProfileRepository;
 import jakarta.transaction.Transactional;
 import lombok.AllArgsConstructor;
@@ -36,6 +37,8 @@ public class ProfileServiceImpl implements ProfileCrudService, ProfileAdditional
     private final ProfileMapper profileMapper;
     private final AuthClient authClient;
     private final NotificationProducer notificationProducer;
+    private final ProfileMetricsService profileMetrics;
+    private final ProfilePerformanceMetricsService performanceMetrics;
 
     @Override
     public List<ProfileDTO> getAllProfiles() {
@@ -44,82 +47,95 @@ public class ProfileServiceImpl implements ProfileCrudService, ProfileAdditional
                 .stream()
                 .map(profileMapper::toDto)
                 .collect(Collectors.toList());
-        log.info("✅ Успешно получено {} туров", profiles.size());
+        log.info("✅ Успешно получено {} профилей", profiles.size());
         return profiles;
     }
 
     @Override
-    public Profile getProfileById(UUID id) {
+    public Profile getProfileById(UUID id) throws Exception {
         log.info("Получение профиля с ID: {}", id);
-        Profile profile = profileRepository.findById(id)
-                .orElseThrow(() -> {
-                log.warn("❌ Профиль с ID: {} не найден", id);
-                return new UserNotFoundByIdException("Профиль с ID " + id + " не найден");
-                }
-        );
-        log.info("✅ Профиль с ID: {} успешно получен", id);
-        return profile;
+        return performanceMetrics.getProfileTimer().recordCallable(() -> {
+            Profile profile = profileRepository.findById(id)
+                    .orElseThrow(() -> {
+                        log.warn("❌ Профиль с ID: {} не найден", id);
+                        return new UserNotFoundByIdException("Профиль с ID " + id + " не найден");
+                    });
+            log.info("✅ Профиль с ID: {} успешно получен", id);
+            return profile;
+        });
     }
 
     @Override
     @Transactional
-    public Profile createProfile(ProfileDTO profileDTO) {
+    public Profile createProfile(ProfileDTO profileDTO) throws Exception {
         log.info("Создание профиля для пользователя");
 
-        UserResponseDTO currentUser = authClient.getCurrentUser();
-        UUID userId = UUID.fromString(currentUser.getId());
+        return performanceMetrics.createProfileTimer().recordCallable(() -> {
+            UserResponseDTO currentUser = authClient.getCurrentUser();
+            UUID userId = UUID.fromString(currentUser.getId());
 
+            if (profileRepository.existsByUserId(userId)) {
+                profileMetrics.incrementAlreadyExisted();
+                throw new ProfileAlreadyExistedException("Профиль уже существует для пользователя " + userId);
+            }
 
-        if (profileRepository.existsByUserId(userId)) {
-            throw new ProfileAlreadyExistedException("Профиль уже существует для пользователя " + userId);
-        }
+            return profileRepository.findByUserId(userId).orElseGet(() -> {
+                Profile profile = Profile.builder()
+                        .userId(userId)
+                        .name(profileDTO.getName())
+                        .surname(profileDTO.getSurname())
+                        .bioDescription(profileDTO.getBioDescription())
+                        .location(Countries.valueOf(profileDTO.getLocation()))
+                        .birthDate(LocalDate.parse(profileDTO.getBirthDate()))
+                        .relationStatus(profileDTO.getRelationStatus())
+                        .avatarUrl(profileDTO.getAvatarUrl())
+                        .gender(profileDTO.getGender())
+                        .build();
 
-        return profileRepository.findByUserId(userId).orElseGet(() -> {
-            Profile profile = Profile.builder()
-                    .userId(userId)
-                    .name(profileDTO.getName())
-                    .surname(profileDTO.getSurname())
-                    .bioDescription(profileDTO.getBioDescription())
-                    .location(Countries.valueOf(profileDTO.getLocation()))
-                    .birthDate(LocalDate.parse(profileDTO.getBirthDate()))
-                    .relationStatus(profileDTO.getRelationStatus())
-                    .avatarUrl(profileDTO.getAvatarUrl())
-                    .gender(profileDTO.getGender())
-                    .build();
+                Profile savedProfile = profileRepository.save(profile);
+                log.info("✅ Профиль с ID: {} успешно создан", savedProfile.getId());
 
+                profileMetrics.incrementCreated();
 
-            Profile savedProfile = profileRepository.save(profile);
-            log.info("✅ Профиль с ID: {} успешно создан", savedProfile.getId());
+                notificationProducer.sendProfileCreated(
+                        savedProfile.getId().toString(),
+                        currentUser.getId(),
+                        currentUser.getUsername()
+                );
+                log.info("Отправка уведомления о создании профиля для пользователя с ID: {}", currentUser.getId());
 
-            notificationProducer.sendProfileCreated(savedProfile.getId().toString(), currentUser.getId(), currentUser.getUsername());
-            log.info("Отправка уведомления о создании профиля для пользователя с ID: {}", currentUser.getId());
-
-            return savedProfile;
+                return savedProfile;
+            });
         });
     }
 
-
     @Override
-    public Profile updateProfile(UUID id, Profile profile) {
+    public Profile updateProfile(UUID id, Profile profile) throws Exception {
         log.info("Обновление профиля с ID: {}", id);
-        Profile existingProfile = profileRepository.findById(id)
-                .orElseThrow(() -> {
-                    log.warn("❌ Профиль с ID: {} не найден для обновления", id);
-                    return new UserNotFoundByIdException("Профиль с ID " + id + " не найден");
-                });
 
-        existingProfile.setName(profile.getName());
-        existingProfile.setSurname(profile.getSurname());
-        existingProfile.setBioDescription(profile.getBioDescription());
-        existingProfile.setLocation(profile.getLocation());
-        existingProfile.setBirthDate(profile.getBirthDate());
-        existingProfile.setRelationStatus(profile.getRelationStatus());
-        existingProfile.setAvatarUrl(profile.getAvatarUrl());
-        existingProfile.setGender(profile.getGender());
+        return performanceMetrics.updateProfileTimer().recordCallable(() -> {
+            Profile existingProfile = profileRepository.findById(id)
+                    .orElseThrow(() -> {
+                        log.warn("❌ Профиль с ID: {} не найден для обновления", id);
+                        return new UserNotFoundByIdException("Профиль с ID " + id + " не найден");
+                    });
 
-        Profile updatedProfile = profileRepository.save(existingProfile);
-        log.info("✅ Профиль с ID: {} успешно обновлен", id);
-        return updatedProfile;
+            existingProfile.setName(profile.getName());
+            existingProfile.setSurname(profile.getSurname());
+            existingProfile.setBioDescription(profile.getBioDescription());
+            existingProfile.setLocation(profile.getLocation());
+            existingProfile.setBirthDate(profile.getBirthDate());
+            existingProfile.setRelationStatus(profile.getRelationStatus());
+            existingProfile.setAvatarUrl(profile.getAvatarUrl());
+            existingProfile.setGender(profile.getGender());
+
+            Profile updatedProfile = profileRepository.save(existingProfile);
+            log.info("✅ Профиль с ID: {} успешно обновлен", id);
+
+            profileMetrics.incrementUpdated();
+
+            return updatedProfile;
+        });
     }
 
     @Override
@@ -131,9 +147,9 @@ public class ProfileServiceImpl implements ProfileCrudService, ProfileAdditional
             throw new UserNotFoundByIdException("Профиль с ID " + id + " не найден");
         }
         profileRepository.deleteById(id);
+        profileMetrics.incrementDeleted();
 
         log.info("✅ Профиль с ID: {} успешно удален", id);
-
     }
 
     @Override
@@ -169,7 +185,7 @@ public class ProfileServiceImpl implements ProfileCrudService, ProfileAdditional
                     return p.getName().toLowerCase().contains(lowerQuery)
                             || p.getSurname().toLowerCase().contains(lowerQuery)
                             || fullName.contains(lowerQuery)
-                            || reverseName.contains(lowerQuery)                  
+                            || reverseName.contains(lowerQuery)
                             || (p.getBioDescription() != null
                             && p.getBioDescription().toLowerCase().contains(lowerQuery));
                 })
@@ -183,7 +199,4 @@ public class ProfileServiceImpl implements ProfileCrudService, ProfileAdditional
         log.info("Общее количество профилей: {}", count);
         return count;
     }
-
-
-
 }

@@ -6,7 +6,7 @@ import com.example.project.entity.Subscriber;
 import com.example.project.entity.Subscriptions;
 import com.example.project.exceptions.AlreadySubscribedException;
 import com.example.project.interfaces.SubscriptionService;
-import com.example.project.repository.ProfileRepository;
+import com.example.project.metrics.SubscriptionMetricsService;
 import com.example.project.repository.SubscriberRepository;
 import com.example.project.repository.SubscriptionsRepository;
 import lombok.RequiredArgsConstructor;
@@ -27,6 +27,7 @@ public class SubscriptionServiceImpl implements SubscriptionService {
     private final SubscriberRepository subscriberRepository;
     private final SubscriptionsRepository subscriptionsRepository;
     private final NotificationProducer notificationProducer;
+    private final SubscriptionMetricsService subscriptionMetrics;
 
     @Override
     public void subscribe(UUID subscriberId, UUID targetUserId) {
@@ -34,6 +35,7 @@ public class SubscriptionServiceImpl implements SubscriptionService {
             throw new RuntimeException("Нельзя подписаться на себя");
         }
         if (subscriberRepository.existsByTargetUserIdAndSubscriberUserId(targetUserId, subscriberId)) {
+            subscriptionMetrics.incrementAlreadySubscribed();
             throw new AlreadySubscribedException("Вы уже подписаны на этого пользователя");
         }
 
@@ -51,7 +53,14 @@ public class SubscriptionServiceImpl implements SubscriptionService {
                 .build();
         subscriptionsRepository.save(subscription);
 
-        notificationProducer.sendProfileFollowed(targetUserId.toString(), subscriberId.toString(), targetUserId.toString(), "Пользователь " + subscriberId);
+        subscriptionMetrics.incrementSubscribed();
+
+        notificationProducer.sendProfileFollowed(
+                targetUserId.toString(),
+                subscriberId.toString(),
+                targetUserId.toString(),
+                "Пользователь " + subscriberId
+        );
 
         log.info("Пользователь {} подписался на {}", subscriberId, targetUserId);
     }
@@ -64,6 +73,8 @@ public class SubscriptionServiceImpl implements SubscriptionService {
 
         subscriberRepository.deleteByTargetUserIdAndSubscriberUserId(targetUserId, subscriberId);
         subscriptionsRepository.deleteByOwnerUserIdAndFollowingUserId(subscriberId, targetUserId);
+
+        subscriptionMetrics.incrementUnsubscribed();
 
         log.info("Пользователь {} отписался от {}", subscriberId, targetUserId);
     }

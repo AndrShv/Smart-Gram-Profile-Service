@@ -48,7 +48,7 @@ class ProfileServiceImplTest {
     // ---------------- CREATE PROFILE ----------------
 
     @Test
-    void createProfile_success() {
+    void createProfile_success() throws Exception {
         ProfileDTO dto = ProfileDTO.builder()
                 .name("John")
                 .surname("Doe")
@@ -115,7 +115,7 @@ class ProfileServiceImplTest {
     // ---------------- GET PROFILE ----------------
 
     @Test
-    void getProfileById_success() {
+    void getProfileById_success() throws Exception {
         UUID id = UUID.randomUUID();
 
         Profile profile = Profile.builder()
@@ -189,7 +189,7 @@ class ProfileServiceImplTest {
     // ---------------- UPDATE PROFILE ----------------
 
     @Test
-    void updateProfile_success() {
+    void updateProfile_success() throws Exception {
         UUID id = UUID.randomUUID();
         Profile existingProfile = Profile.builder()
                 .id(id)
