@@ -91,7 +91,7 @@ public class ProfileServiceImpl implements ProfileCrudService, ProfileAdditional
             Profile savedProfile = profileRepository.save(profile);
             log.info("✅ Профиль с ID: {} успешно создан", savedProfile.getId());
 
-            notificationProducer.sendProfileCreated(profile.getId().toString(), currentUser.getId(), currentUser.getUsername());
+            notificationProducer.sendProfileCreated(savedProfile.getId().toString(), currentUser.getId(), currentUser.getUsername());
             log.info("Отправка уведомления о создании профиля для пользователя с ID: {}", currentUser.getId());
 
             return savedProfile;

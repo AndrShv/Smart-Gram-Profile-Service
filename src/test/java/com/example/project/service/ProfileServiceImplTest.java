@@ -16,6 +16,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.annotation.Bean;
 
 import java.util.List;
 import java.util.Optional;
@@ -38,6 +39,11 @@ class ProfileServiceImplTest {
 
     @InjectMocks
     private ProfileServiceImpl profileService;
+
+
+    @Mock
+    private NotificationProducer notificationProducer;
+
 
     // ---------------- CREATE PROFILE ----------------
 

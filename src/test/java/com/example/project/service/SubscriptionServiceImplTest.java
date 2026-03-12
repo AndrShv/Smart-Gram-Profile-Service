@@ -32,6 +32,9 @@ class SubscriptionServiceImplTest {
     @InjectMocks
     private SubscriptionServiceImpl subscriptionService;
 
+    @Mock
+    private NotificationProducer notificationProducer;
+
     private UUID userId;
     private UUID targetId;
 
