@@ -1,0 +1,26 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mysql-profile-exporter
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: mysql-profile-exporter
+  template:
+    metadata:
+      labels:
+        app: mysql-profile-exporter
+    spec:
+      initContainers:
+        - name: wait-for-mysql
+          image: busybox
+          command: ['sh', '-c', 'until nc -z mysql-profile 3306; do echo waiting for mysql; sleep 2; done;']
+      containers:
+        - name: mysqld-exporter
+          image: prom/mysqld-exporter:latest
+          ports:
+            - containerPort: 9104
+          env:
+            - name: DATA_SOURCE_NAME
+              value: "root:1111@(mysql-profile:3306)/profileservice"
