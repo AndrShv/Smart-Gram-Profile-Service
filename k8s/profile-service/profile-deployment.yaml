@@ -14,7 +14,7 @@ spec:
     spec:
       containers:
         - name: profile-service
-          image: profile-service:v2
+          image: profile-service:v3
           imagePullPolicy: Never
           ports:
             - containerPort: 8082
