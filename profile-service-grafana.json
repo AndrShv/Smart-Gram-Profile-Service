@@ -1,0 +1,125 @@
+{
+  "dashboard": {
+    "uid": "profile-dashboard",
+    "title": "Profile Service Monitoring",
+    "tags": ["profile","metrics"],
+    "timezone": "browser",
+    "panels": [
+
+      {
+        "type": "stat",
+        "title": "Profiles Created",
+        "datasource": "Prometheus",
+        "targets": [
+          {
+            "expr": "sum(rate(profile_created_total[1m]))",
+            "legendFormat": "created"
+          }
+        ],
+        "gridPos": {"x":0,"y":0,"w":6,"h":4}
+      },
+
+      {
+        "type": "stat",
+        "title": "Profiles Updated",
+        "datasource": "Prometheus",
+        "targets": [
+          {
+            "expr": "sum(rate(profile_updated_total[1m]))",
+            "legendFormat": "updated"
+          }
+        ],
+        "gridPos": {"x":6,"y":0,"w":6,"h":4}
+      },
+
+      {
+        "type": "stat",
+        "title": "Profiles Deleted",
+        "datasource": "Prometheus",
+        "targets": [
+          {
+            "expr": "sum(rate(profile_deleted_total[1m]))",
+            "legendFormat": "deleted"
+          }
+        ],
+        "gridPos": {"x":0,"y":4,"w":6,"h":4}
+      },
+
+      {
+        "type": "stat",
+        "title": "Profile Already Exists",
+        "datasource": "Prometheus",
+        "targets": [
+          {
+            "expr": "sum(rate(profile_already_existed_total[1m]))",
+            "legendFormat": "exists"
+          }
+        ],
+        "gridPos": {"x":6,"y":4,"w":6,"h":4}
+      },
+
+      {
+        "type": "graph",
+        "title": "API Requests",
+        "datasource": "Prometheus",
+        "targets": [
+          {
+            "expr": "rate(profile_api_create_requests_total[1m])",
+            "legendFormat": "create"
+          },
+          {
+            "expr": "rate(profile_api_update_requests_total[1m])",
+            "legendFormat": "update"
+          },
+          {
+            "expr": "rate(profile_api_delete_requests_total[1m])",
+            "legendFormat": "delete"
+          },
+          {
+            "expr": "rate(profile_api_get_requests_total[1m])",
+            "legendFormat": "get"
+          }
+        ],
+        "gridPos": {"x":0,"y":8,"w":12,"h":6}
+      },
+
+      {
+        "type": "graph",
+        "title": "Subscriptions",
+        "datasource": "Prometheus",
+        "targets": [
+          {
+            "expr": "rate(subscription_subscribed_total[1m])",
+            "legendFormat": "subscribe"
+          },
+          {
+            "expr": "rate(subscription_unsubscribed_total[1m])",
+            "legendFormat": "unsubscribe"
+          }
+        ],
+        "gridPos": {"x":0,"y":14,"w":12,"h":6}
+      },
+
+      {
+        "type": "graph",
+        "title": "Profile Service Latency",
+        "datasource": "Prometheus",
+        "targets": [
+          {
+            "expr": "rate(profile_create_duration_sum[1m]) / rate(profile_create_duration_count[1m])",
+            "legendFormat": "create"
+          },
+          {
+            "expr": "rate(profile_update_duration_sum[1m]) / rate(profile_update_duration_count[1m])",
+            "legendFormat": "update"
+          },
+          {
+            "expr": "rate(profile_get_duration_sum[1m]) / rate(profile_get_duration_count[1m])",
+            "legendFormat": "get"
+          }
+        ],
+        "gridPos": {"x":0,"y":20,"w":12,"h":6}
+      }
+    ]
+  }
+}
