@@ -18,71 +18,55 @@ import org.springframework.web.context.request.ServletRequestAttributes;
 
 @Slf4j
 @Component
-@RequiredArgsConstructor
 public class FeignClientInterceptor implements RequestInterceptor {
-
-    private final OAuth2AuthorizedClientService authorizedClientService;
 
     @Override
     public void apply(RequestTemplate template) {
-        String token = null;
 
-        token = getOAuth2Token();
+        String token = getJwtFromHeader();
 
         if (token == null) {
             token = getJwtFromCookie();
         }
+
         if (token != null) {
             template.header("Authorization", "Bearer " + token);
-            log.debug("Added Authorization header to Feign request");
-        } else {
-            log.warn("No authentication token found for Feign request");
         }
     }
 
-    private String getOAuth2Token() {
-        try {
-            Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+    private String getJwtFromCookie() {
 
-            if (authentication instanceof OAuth2AuthenticationToken) {
-                OAuth2AuthenticationToken oauthToken = (OAuth2AuthenticationToken) authentication;
+        ServletRequestAttributes attributes =
+                (ServletRequestAttributes) RequestContextHolder.getRequestAttributes();
 
-                OAuth2AuthorizedClient client = authorizedClientService.loadAuthorizedClient(
-                        oauthToken.getAuthorizedClientRegistrationId(),
-                        oauthToken.getName()
-                );
+        if (attributes == null) return null;
 
-                if (client != null && client.getAccessToken() != null) {
-                    log.debug("Using OAuth2 access token");
-                    return client.getAccessToken().getTokenValue();
-                }
+        HttpServletRequest request = attributes.getRequest();
+
+        if (request.getCookies() == null) return null;
+
+        for (Cookie cookie : request.getCookies()) {
+            if ("jwt".equals(cookie.getName())) {
+                return cookie.getValue();
             }
-        } catch (Exception e) {
-            log.warn("Failed to get OAuth2 token: {}", e.getMessage());
         }
 
         return null;
     }
 
-    private String getJwtFromCookie() {
-        try {
-            ServletRequestAttributes attributes =
-                    (ServletRequestAttributes) RequestContextHolder.getRequestAttributes();
+    private String getJwtFromHeader() {
 
-            if (attributes != null) {
-                HttpServletRequest request = attributes.getRequest();
+        ServletRequestAttributes attributes =
+                (ServletRequestAttributes) RequestContextHolder.getRequestAttributes();
 
-                if (request.getCookies() != null) {
-                    for (Cookie cookie : request.getCookies()) {
-                        if ("jwt".equals(cookie.getName())) {
-                            log.debug("Using JWT from cookie");
-                            return cookie.getValue();
-                        }
-                    }
-                }
-            }
-        } catch (Exception e) {
-            log.warn("Failed to get JWT from cookie: {}", e.getMessage());
+        if (attributes == null) return null;
+
+        HttpServletRequest request = attributes.getRequest();
+
+        String authHeader = request.getHeader("Authorization");
+
+        if (authHeader != null && authHeader.startsWith("Bearer ")) {
+            return authHeader.substring(7);
         }
 
         return null;
