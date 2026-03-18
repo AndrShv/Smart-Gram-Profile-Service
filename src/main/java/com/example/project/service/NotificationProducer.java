@@ -47,8 +47,8 @@ public class NotificationProducer {
 
     private void send(NotificationMessage msg) {
         rabbitTemplate.convertAndSend(
-                String.valueOf(notificationExchange),
-                "notifications." + msg.getType().name().toLowerCase(),
+                String.valueOf(notificationExchange.getName()),
+                "notification." + msg.getType().name().toLowerCase(),
                 msg
         );
         rabbitMetrics.increment();
